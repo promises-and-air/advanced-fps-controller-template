@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3 uid="uid://bwggrf7sbmkcv"]
+[gd_scene load_steps=42 format=3 uid="uid://bwggrf7sbmkcv"]
 
 [ext_resource type="Script" uid="uid://ca7gowohpmsx4" path="res://Scripts/PlayerCharacter/QuakelikeController/playerMovement.gd" id="1_3aho1"]
 [ext_resource type="Curve" uid="uid://cfrywcgb3icf7" path="res://Scripts/PlayerCharacter/QuakelikeController/45degreecurve.tres" id="2_4qff7"]
@@ -21,9 +21,12 @@
 [ext_resource type="Script" uid="uid://b1drv2x10t4bn" path="res://Scripts/PlayerCharacter/QuakelikeController/grappleHook.gd" id="18_4hp3t"]
 [ext_resource type="Curve" uid="uid://vahpdtrhcd6d" path="res://Scripts/PlayerCharacter/QuakelikeController/grappleCurve.tres" id="19_hk0st"]
 [ext_resource type="Script" uid="uid://bmmijndfi05r7" path="res://Scripts/PlayerCharacter/QuakelikeController/ProceduralCurve.gd" id="20_1rskr"]
+[ext_resource type="Script" uid="uid://cnyljc02wg71h" path="res://Scripts/MeleeCombat.gd" id="22_43gd7"]
 [ext_resource type="Script" uid="uid://lo0iiie2lcyc" path="res://Scenes/canvas_layer.gd" id="22_chq6j"]
 [ext_resource type="Script" uid="uid://cr4dyif2fsp2w" path="res://Scripts/state_machine/state_machine.gd" id="23_43gd7"]
+[ext_resource type="Script" uid="uid://darpqvi4p2v0x" path="res://Scripts/ProceduralWeaponAnimator.gd" id="23_vs6b3"]
 [ext_resource type="Script" uid="uid://xgn83r6iu4wc" path="res://Scripts/state_machine/states/ground_state.gd" id="24_do0ij"]
+[ext_resource type="Script" uid="uid://ca0aqr7faq1yf" path="res://Scripts/ComboVisualFeedback.gd" id="24_vs6b3"]
 [ext_resource type="Script" uid="uid://c5fft16wi787u" path="res://Scripts/state_machine/states/air_state.gd" id="25_vs6b3"]
 [ext_resource type="Script" uid="uid://bvrq8nqjles4" path="res://Scripts/state_machine/states/dash_state.gd" id="26_4hp3t"]
 [ext_resource type="Script" uid="uid://c3hrcrnw6ny18" path="res://Scripts/state_machine/states/mantle_state.gd" id="27_hk0st"]
@@ -69,7 +72,7 @@ curve = ExtResource("19_hk0st")
 length = 0.8
 
 [node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("head", "camera_holder", "collider", "camera", "real_camera", "ceiling_check", "raycast_mantle_lower", "raycast_mantle_upper") groups=["player"]]
-collision_mask = 3
+collision_mask = 28
 floor_constant_speed = true
 floor_snap_length = 0.4
 script = ExtResource("1_3aho1")
@@ -97,7 +100,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 transform = Transform3D(1, 2.98023e-08, -1.49012e-08, -2.98023e-08, 1, 3.72529e-09, 1.49012e-08, -3.72529e-09, 1, 3.16795e-08, -5.95464e-08, -5.96046e-08)
 
 [node name="Camera" type="Camera3D" parent="Head/CameraHolder/CameraShaker" node_paths=PackedStringArray("player")]
-cull_mask = 1048573
+cull_mask = 1048572
 fov = 95.0
 script = ExtResource("6_0agbx")
 player = NodePath("../../../..")
@@ -109,6 +112,7 @@ wallRunAnimation = ExtResource("11_do0ij")
 
 [node name="GrappleRay" type="RayCast3D" parent="Head/CameraHolder/CameraShaker/Camera"]
 target_position = Vector3(0, 0, -20)
+collision_mask = 28
 
 [node name="Rope" parent="Head/CameraHolder/CameraShaker/Camera" instance=ExtResource("12_vs6b3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.799999, -0.400002)
@@ -158,15 +162,18 @@ shakerPreset = SubResource("Resource_gc7ew")
 [node name="RayCastMantleLower" type="RayCast3D" parent="Head"]
 exclude_parent = false
 target_position = Vector3(0, 0, -2)
+collision_mask = 28
 
 [node name="RayCastMantleUpper" type="RayCast3D" parent="Head"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 exclude_parent = false
 target_position = Vector3(0, 0, -2)
+collision_mask = 28
 
 [node name="RayCastLedgeCheck" type="RayCast3D" parent="Head"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, 0)
 enabled = false
+collision_mask = 28
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("CylinderShape3D_v7r3x")
@@ -181,6 +188,16 @@ ray = NodePath("../Head/CameraHolder/CameraShaker/Camera/GrappleRay")
 minRestFraction = 0.2
 restLengthCurve = SubResource("Resource_2e838")
 rope = NodePath("../Head/CameraHolder/CameraShaker/Camera/Rope")
+
+[node name="MeleeCombat" type="Node" parent="." node_paths=PackedStringArray("visual_feedback", "weapon_animator", "melee_raycast")]
+script = ExtResource("22_43gd7")
+visual_feedback = NodePath("../CanvasLayer/Control/ComboFeedback")
+weapon_animator = NodePath("WeaponAnimator")
+melee_raycast = NodePath("../Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera/MeleeRayCast")
+
+[node name="WeaponAnimator" type="Node" parent="MeleeCombat" node_paths=PackedStringArray("weapon_root")]
+script = ExtResource("23_vs6b3")
+weapon_root = NodePath("../../Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera/PLA")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 script = ExtResource("22_chq6j")
@@ -209,6 +226,17 @@ offset_right = 85.0
 offset_bottom = 88.0
 text = "Now playing:"
 
+[node name="ComboFeedback" type="ColorRect" parent="CanvasLayer/Control"]
+z_index = -1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("24_vs6b3")
+
 [node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
 script = ExtResource("23_43gd7")
 initial_state = NodePath("AirState")
@@ -228,3 +256,5 @@ script = ExtResource("27_hk0st")
 
 [node name="SlideState" type="Node" parent="StateMachine"]
 script = ExtResource("28_1rskr")
+
+[editable path="Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera"]
