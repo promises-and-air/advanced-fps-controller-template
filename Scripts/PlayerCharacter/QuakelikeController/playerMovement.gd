@@ -1,3 +1,4 @@
+# GitHub test - repository setup
 extends CharacterBody3D
 class_name PlayerMovement
 
