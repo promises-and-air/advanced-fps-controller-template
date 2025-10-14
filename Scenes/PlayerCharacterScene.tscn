@@ -1,0 +1,230 @@
+[gd_scene load_steps=39 format=3 uid="uid://bwggrf7sbmkcv"]
+
+[ext_resource type="Script" uid="uid://ca7gowohpmsx4" path="res://Scripts/PlayerCharacter/QuakelikeController/playerMovement.gd" id="1_3aho1"]
+[ext_resource type="Curve" uid="uid://cfrywcgb3icf7" path="res://Scripts/PlayerCharacter/QuakelikeController/45degreecurve.tres" id="2_4qff7"]
+[ext_resource type="Curve" uid="uid://bnx0beailqv82" path="res://Scripts/PlayerCharacter/QuakelikeController/slideDragCurve.tres" id="3_chq6j"]
+[ext_resource type="Curve" uid="uid://d3pljhh44al2d" path="res://Scripts/PlayerCharacter/QuakelikeController/slopeAngleCurve.tres" id="4_rvq41"]
+[ext_resource type="Curve" uid="uid://b54ldf6ddcg4p" path="res://Scripts/PlayerCharacter/QuakelikeController/wallRunCurve.tres" id="5_ydctx"]
+[ext_resource type="Script" uid="uid://bq5krjnl8sobg" path="res://Scripts/PlayerCharacter/QuakelikeController/playerCamera.gd" id="6_0agbx"]
+[ext_resource type="Resource" uid="uid://df87vs52wxjrn" path="res://Scripts/PlayerCharacter/QuakelikeController/jumpAnim.tres" id="7_0xfjf"]
+[ext_resource type="Resource" uid="uid://cb3q3oq5pi16x" path="res://Scripts/PlayerCharacter/QuakelikeController/landAnim.tres" id="8_kdof8"]
+[ext_resource type="Resource" uid="uid://ciyb54t241ip8" path="res://Scripts/PlayerCharacter/QuakelikeController/landRot.tres" id="9_msp70"]
+[ext_resource type="Resource" uid="uid://b0t6fapfb6cnx" path="res://Scripts/PlayerCharacter/QuakelikeController/slideAnim.tres" id="10_43gd7"]
+[ext_resource type="Resource" uid="uid://c77roo24tjr7n" path="res://Scripts/PlayerCharacter/QuakelikeController/wallRunAnim.tres" id="11_do0ij"]
+[ext_resource type="PackedScene" uid="uid://c2gc2gd8uieuy" path="res://Scripts/PlayerCharacter/QuakelikeController/rope.tscn" id="12_vs6b3"]
+[ext_resource type="Script" uid="uid://cah1ar152objn" path="res://addons/shaker/src/Vector3/shaker_component3D.gd" id="13_4hp3t"]
+[ext_resource type="PackedScene" uid="uid://crm0oehiwfse0" path="res://Scenes/viewmodel_camera.tscn" id="13_4qff7"]
+[ext_resource type="Script" uid="uid://dagj6q680feiv" path="res://addons/shaker/data/Vector3/BaseShakerType3D.gd" id="14_hk0st"]
+[ext_resource type="Script" uid="uid://cag7686hpmjtv" path="res://addons/shaker/data/Vector3/ShakerTypeNoiseShake3D.gd" id="15_1rskr"]
+[ext_resource type="Script" uid="uid://c6p8i70e7v4r4" path="res://addons/shaker/data/Vector3/ShakerPreset3D.gd" id="16_touoi"]
+[ext_resource type="Script" uid="uid://cqqllsd47fdx5" path="res://addons/shaker/data/Vector3/ShakerTypeSineWave3D.gd" id="17_thytq"]
+[ext_resource type="Script" uid="uid://b1drv2x10t4bn" path="res://Scripts/PlayerCharacter/QuakelikeController/grappleHook.gd" id="18_4hp3t"]
+[ext_resource type="Curve" uid="uid://vahpdtrhcd6d" path="res://Scripts/PlayerCharacter/QuakelikeController/grappleCurve.tres" id="19_hk0st"]
+[ext_resource type="Script" uid="uid://bmmijndfi05r7" path="res://Scripts/PlayerCharacter/QuakelikeController/ProceduralCurve.gd" id="20_1rskr"]
+[ext_resource type="Script" uid="uid://lo0iiie2lcyc" path="res://Scenes/canvas_layer.gd" id="22_chq6j"]
+[ext_resource type="Script" uid="uid://cr4dyif2fsp2w" path="res://Scripts/state_machine/state_machine.gd" id="23_43gd7"]
+[ext_resource type="Script" uid="uid://xgn83r6iu4wc" path="res://Scripts/state_machine/states/ground_state.gd" id="24_do0ij"]
+[ext_resource type="Script" uid="uid://c5fft16wi787u" path="res://Scripts/state_machine/states/air_state.gd" id="25_vs6b3"]
+[ext_resource type="Script" uid="uid://bvrq8nqjles4" path="res://Scripts/state_machine/states/dash_state.gd" id="26_4hp3t"]
+[ext_resource type="Script" uid="uid://c3hrcrnw6ny18" path="res://Scripts/state_machine/states/mantle_state.gd" id="27_hk0st"]
+[ext_resource type="Script" uid="uid://d25lflodvj2j4" path="res://Scripts/state_machine/states/slide_state.gd" id="28_1rskr"]
+
+[sub_resource type="Curve" id="Curve_msp70"]
+_data = [Vector2(0, 0), 0.0, 5.7716537, 0, 0, Vector2(0.3003195, 1), 0.93746656, 0.0, 0, 0, Vector2(0.6932907, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_hwg68"]
+
+[sub_resource type="NoiseTexture3D" id="NoiseTexture3D_mj65v"]
+noise = SubResource("FastNoiseLite_hwg68")
+
+[sub_resource type="Resource" id="Resource_3as0d"]
+script = ExtResource("15_1rskr")
+noise_texture = SubResource("NoiseTexture3D_mj65v")
+amplitude = Vector3(0.01, 0, 0.01)
+
+[sub_resource type="Resource" id="Resource_0qhj7"]
+script = ExtResource("16_touoi")
+RotationShake = Array[ExtResource("14_hk0st")]([SubResource("Resource_3as0d")])
+
+[sub_resource type="Resource" id="Resource_jq34v"]
+script = ExtResource("17_thytq")
+frequency = Vector3(2, 3, 1)
+phase = Vector3(0, 0, 0)
+amplitude = Vector3(0.01, 0.1, 0)
+
+[sub_resource type="Resource" id="Resource_gc7ew"]
+script = ExtResource("16_touoi")
+PositionShake = Array[ExtResource("14_hk0st")]([SubResource("Resource_jq34v")])
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_v7r3x"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_apj3w"]
+height = 0.95
+radius = 0.45
+
+[sub_resource type="Resource" id="Resource_2e838"]
+script = ExtResource("20_1rskr")
+curve = ExtResource("19_hk0st")
+length = 0.8
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("head", "camera_holder", "collider", "camera", "real_camera", "ceiling_check", "raycast_mantle_lower", "raycast_mantle_upper") groups=["player"]]
+collision_mask = 3
+floor_constant_speed = true
+floor_snap_length = 0.4
+script = ExtResource("1_3aho1")
+air_strafe_curve = ExtResource("2_4qff7")
+slide_drag_curve = ExtResource("3_chq6j")
+slope_angle_drag_curve = ExtResource("4_rvq41")
+wallrun_curve = ExtResource("5_ydctx")
+head = NodePath("Head")
+camera_holder = NodePath("Head/CameraHolder")
+collider = NodePath("CollisionShape3D")
+camera = NodePath("Head/CameraHolder/CameraShaker/Camera")
+real_camera = NodePath("Head/CameraHolder/CameraShaker/Camera")
+ceiling_check = NodePath("CeilingCheck")
+raycast_mantle_lower = NodePath("Head/RayCastMantleLower")
+raycast_mantle_upper = NodePath("Head/RayCastMantleUpper")
+wall_jump_multiplier = 1.2
+wall_jump_momentum_keep = 1.0
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+
+[node name="CameraHolder" type="Node3D" parent="Head"]
+
+[node name="CameraShaker" type="Node3D" parent="Head/CameraHolder"]
+transform = Transform3D(1, 2.98023e-08, -1.49012e-08, -2.98023e-08, 1, 3.72529e-09, 1.49012e-08, -3.72529e-09, 1, 3.16795e-08, -5.95464e-08, -5.96046e-08)
+
+[node name="Camera" type="Camera3D" parent="Head/CameraHolder/CameraShaker" node_paths=PackedStringArray("player")]
+cull_mask = 1048573
+fov = 95.0
+script = ExtResource("6_0agbx")
+player = NodePath("../../../..")
+jumpAnimation = ExtResource("7_0xfjf")
+landPosAnimation = ExtResource("8_kdof8")
+landRotAnimation = ExtResource("9_msp70")
+slideAnimation = ExtResource("10_43gd7")
+wallRunAnimation = ExtResource("11_do0ij")
+
+[node name="GrappleRay" type="RayCast3D" parent="Head/CameraHolder/CameraShaker/Camera"]
+target_position = Vector3(0, 0, -20)
+
+[node name="Rope" parent="Head/CameraHolder/CameraShaker/Camera" instance=ExtResource("12_vs6b3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.799999, -0.400002)
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="Head/CameraHolder/CameraShaker/Camera"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SubViewport" type="SubViewport" parent="Head/CameraHolder/CameraShaker/Camera/SubViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 4
+
+[node name="viewmodel_camera" parent="Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport" instance=ExtResource("13_4qff7")]
+cull_mask = 2
+bob_vertical_intensity = 0.04
+bob_horizontal_intensity = 0.03
+bob_speed = 10.0
+walk_tilt_amount = 0.12
+walk_roll_amount = 0.03
+walk_sway_amount = 0.015
+slide_tilt_amount = 0.12
+slide_roll_amount = 0.08
+slide_lower_amount = 0.08
+crouch_tilt_amount = 0.06
+crouch_roll_amount = 0.03
+crouch_lower_amount = 0.06
+crouch_center_amount = 0.04
+dash_tilt_back = 0.1
+dash_zoom_time = 0.2
+dash_return_time = 1.0
+mantle_animation_curve = SubResource("Curve_msp70")
+
+[node name="ShakerComponent3D" type="Node3D" parent="Head/CameraHolder/CameraShaker"]
+script = ExtResource("13_4hp3t")
+AutoPlay = true
+shakerPreset = SubResource("Resource_0qhj7")
+
+[node name="ShakerComponent3D2" type="Node3D" parent="Head/CameraHolder/CameraShaker"]
+script = ExtResource("13_4hp3t")
+AutoPlay = true
+shakerPreset = SubResource("Resource_gc7ew")
+
+[node name="RayCastMantleLower" type="RayCast3D" parent="Head"]
+exclude_parent = false
+target_position = Vector3(0, 0, -2)
+
+[node name="RayCastMantleUpper" type="RayCast3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+exclude_parent = false
+target_position = Vector3(0, 0, -2)
+
+[node name="RayCastLedgeCheck" type="RayCast3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, 0)
+enabled = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CylinderShape3D_v7r3x")
+
+[node name="CeilingCheck" type="ShapeCast3D" parent="."]
+shape = SubResource("CylinderShape3D_apj3w")
+target_position = Vector3(0, 0.5, 0)
+
+[node name="GrappleHook" type="Node" parent="." node_paths=PackedStringArray("ray", "rope")]
+script = ExtResource("18_4hp3t")
+ray = NodePath("../Head/CameraHolder/CameraShaker/Camera/GrappleRay")
+minRestFraction = 0.2
+restLengthCurve = SubResource("Resource_2e838")
+rope = NodePath("../Head/CameraHolder/CameraShaker/Camera/Rope")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+script = ExtResource("22_chq6j")
+
+[node name="Control" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SpeedLabel" type="Label" parent="CanvasLayer/Control"]
+layout_mode = 0
+offset_left = 44.0
+offset_top = 25.0
+offset_right = 84.0
+offset_bottom = 48.0
+text = "Speed: 0.0"
+
+[node name="AnimLabel" type="Label" parent="CanvasLayer/Control"]
+layout_mode = 0
+offset_left = 45.0
+offset_top = 65.0
+offset_right = 85.0
+offset_bottom = 88.0
+text = "Now playing:"
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+script = ExtResource("23_43gd7")
+initial_state = NodePath("AirState")
+debug_transitions = true
+
+[node name="GroundState" type="Node" parent="StateMachine"]
+script = ExtResource("24_do0ij")
+
+[node name="AirState" type="Node" parent="StateMachine"]
+script = ExtResource("25_vs6b3")
+
+[node name="DashState" type="Node" parent="StateMachine"]
+script = ExtResource("26_4hp3t")
+
+[node name="MantleState" type="Node" parent="StateMachine"]
+script = ExtResource("27_hk0st")
+
+[node name="SlideState" type="Node" parent="StateMachine"]
+script = ExtResource("28_1rskr")

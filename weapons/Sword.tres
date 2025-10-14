@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3 uid="uid://cqn8i31shte21"]
+
+[ext_resource type="Script" uid="uid://cu1fgrbhtpmlp" path="res://weapons/weaponData.gd" id="1_6cxww"]
+
+[resource]
+script = ExtResource("1_6cxww")
+name = "Sword"
+idle_anim = "arm_sword_idle"
+walk_anim = "arm_sword_walk"
+equip_anim = "arm_sword_equip"
+equip_time = 2.0
