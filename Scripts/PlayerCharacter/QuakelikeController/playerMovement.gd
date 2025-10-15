@@ -98,7 +98,7 @@ var weapons := {}
 @onready var camera_shaker: ShakerComponent3D = $Head/CameraHolder/CameraShaker/ShakerComponent3D
 @onready var head_bob_shaker: ShakerComponent3D = $Head/CameraHolder/CameraShaker/ShakerComponent3D2
 @onready var state_machine_node: StateMachine = $StateMachine
-
+@onready var melee_combat: MeleeCombat = $MeleeCombat
 # ========== SIGNALS ==========
 signal just_jumped
 signal just_landed
@@ -315,14 +315,15 @@ func get_horizontal_angle(vec1: Vector3, vec2: Vector3) -> float:
 
 # ========== WEAPON SYSTEM ==========
 func update_animation(_delta: float, _force := false) -> void:
+	# НЕ переключать анимации во время атаки или смены оружия
 	if is_switching_weapon or is_attacking:
 		return
+	
 	if not is_instance_valid(state_machine_anim):
 		return
 	
 	var idle_anim := current_weapon.idle_anim if current_weapon else "idle"
-	var current_state: String = state_machine_anim.get_current_node()
-	
+	var current_state: String = state_machine_anim.get_current_node()	
 	if current_state != idle_anim:
 		state_machine_anim.travel(idle_anim)
 

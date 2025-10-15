@@ -1,210 +1,321 @@
 extends Node
 class_name MeleeCombat
 
-@export var visual_feedback: ComboVisualFeedback
-@export var weapon_animator: ProceduralWeaponAnimator
+# ========== EXPORT SETTINGS ==========
+@export_group("Combat Settings")
+@export var light_damage: float = 25.0
+@export var medium_damage: float = 40.0
+@export var heavy_damage: float = 60.0
+@export var combo_window: float = 1.2
+@export var attack_cooldown: float = 0.5
 
-# Настройки урона для каждой атаки комбо
-@export var attack1_damage: float = 20.0
-@export var attack2_damage: float = 35.0
-@export var attack3_damage: float = 60.0
-@export var attack_range: float = 1.5
-@export var melee_raycast: RayCast3D
+@export_group("Detection")
+@export var attack_range: float = 2.0
+@export var attack_radius: float = 0.8
+@export var enemy_layer: int = 2
 
-# Тайминги
-@export var attack1_duration: float = 0.35
-@export var attack2_duration: float = 0.5
-@export var attack3_duration: float = 0.7
-
-@export var combo_window: float = 0.6  # Увеличил для надежности
-@export var input_buffer_time: float = 0.15
-
-# Состояние комбо
-var current_combo_index: int = 0
-var can_attack: bool = true
+# ========== INTERNAL VARIABLES ==========
+var current_combo: int = 0
 var combo_timer: float = 0.0
+var attack_timer: float = 0.0
+var can_attack: bool = true
 var is_attacking: bool = false
-var is_in_attack_animation: bool = false  # НОВОЕ - флаг для анимации
-var buffered_input: bool = false
-var buffer_timer: float = 0.0
-var current_attack_damage: float = 0.0
+var current_damage: float = 0.0
 
-var player: PlayerMovement = null
+# ========== REFERENCES ==========
+var player: CharacterBody3D
+var animation_tree: AnimationTree
+var state_machine_anim: AnimationNodeStateMachinePlayback
+var current_weapon: WeaponData
+var hands_node: Node3D
 
+# ========== READY ==========
 func _ready() -> void:
-	if not melee_raycast:
-		push_error("❌ MeleeCombat: MeleeRayCast not assigned!")
+	await get_tree().process_frame
+	
+	print("========== MELEE COMBAT ИНИЦИАЛИЗАЦИЯ ==========")
+	
+	player = get_parent() as CharacterBody3D
+	if not player:
+		push_error("MeleeCombat: должен быть дочерним узлом CharacterBody3D")
+		return
+	print("✓ Player найден: ", player.name)
+	
+	# Получить ссылки
+	var viewport_path = "Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport"
+	var anim_tree_path = viewport_path + "/viewmodel_camera/PLA/AnimationTree"
+	var hands_path = viewport_path + "/viewmodel_camera/PLA/Hands"
+	
+	print("Путь к AnimationTree: ", anim_tree_path)
+	print("Путь к Hands: ", hands_path)
+	
+	animation_tree = player.get_node_or_null(anim_tree_path)
+	hands_node = player.get_node_or_null(hands_path)
+	
+	if not animation_tree:
+		push_error("MeleeCombat: AnimationTree не найден по пути: ", anim_tree_path)
+		return
+	print("✓ AnimationTree найден")
+	
+	if not hands_node:
+		push_error("MeleeCombat: Hands node не найден по пути: ", hands_path)
+		return
+	print("✓ Hands найден: ", hands_node.name)
+	
+	# Активировать AnimationTree
+	if not animation_tree.active:
+		push_warning("MeleeCombat: AnimationTree не активен! Активирую.")
+		animation_tree.active = true
+	print("✓ AnimationTree активен: ", animation_tree.active)
+	
+	# Получить state machine
+	state_machine_anim = animation_tree.get("parameters/playback")
+	if not state_machine_anim:
+		push_error("MeleeCombat: StateMachine playback не найден!")
+		return
+	print("✓ State Machine получен")
+	
+	# ПОДКЛЮЧИТЬ СИГНАЛЫ от Hands
+	if hands_node.has_signal("attack_hit"):
+		hands_node.attack_hit.connect(_on_attack_hit)
+		print("✓ Сигнал attack_hit подключён к Hands")
+	else:
+		push_error("MeleeCombat: Сигнал attack_hit не найден на ноде Hands")
 		return
 	
-	player = get_node("/root/TemplateMap/PlayerCharacter") as PlayerMovement
-	if not player:
-		player = get_tree().get_first_node_in_group("player") as PlayerMovement
+	if hands_node.has_signal("attack_finished"):
+		hands_node.attack_finished.connect(_on_attack_finished)
+		print("✓ Сигнал attack_finished подключён к Hands")
+	else:
+		push_warning("MeleeCombat: Сигнал attack_finished не найден на ноде Hands")
 	
-	if not player:
-		push_warning("⚠️ MeleeCombat: PlayerMovement not found")
-	
-	print("✅ MeleeCombat initialized with combo system!")
+	print("========== MELEE COMBAT ГОТОВ ==========\n")
 
+# ========== PROCESS ==========
 func _process(delta: float) -> void:
-	if not melee_raycast:
-		return
-	
-	var can_perform_attack = true
-	if player:
-		can_perform_attack = not player.is_switching_weapon
-	
-	# Обновляем таймер комбо-окна ТОЛЬКО если НЕ в процессе атаки
-	if is_attacking and combo_timer > 0.0 and not is_in_attack_animation:
+	update_timers(delta)
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("attack"):
+		print("\n[INPUT] Нажата кнопка атаки")
+		if can_perform_attack():
+			perform_attack()
+		else:
+			print("[INPUT] Атака невозможна")
+
+# ========== TIMERS ==========
+func update_timers(delta: float) -> void:
+	if combo_timer > 0:
 		combo_timer -= delta
-		if combo_timer <= 0.0:
-			print("⏰ Combo window expired!")
+		if combo_timer <= 0:
 			reset_combo()
 	
-	# Обновляем input buffer
-	if buffered_input:
-		buffer_timer -= delta
-		if buffer_timer <= 0.0:
-			buffered_input = false
-			print("⏰ Input buffer expired")
+	if attack_timer > 0:
+		attack_timer -= delta
+		if attack_timer <= 0:
+			can_attack = true
+
+# ========== ATTACK LOGIC ==========
+func can_perform_attack() -> bool:
+	if not player or not state_machine_anim:
+		print("[CHECK] Player или state_machine отсутствует")
+		return false
 	
-	# Обрабатываем input
-	if Input.is_action_just_pressed("attack") and can_perform_attack:
-		if can_attack and not is_in_attack_animation:
-			perform_attack()
-		elif is_attacking or is_in_attack_animation:
-			buffered_input = true
-			buffer_timer = input_buffer_time
-			print("🎮 Input buffered! (combo_timer: %.2f)" % combo_timer)
+	# Проверки блокирующих состояний
+	var blocking_states := ["MantleState", "WallRunState", "DashState"]
+	if player.state_machine_node and player.state_machine_node.current_state:
+		if player.state_machine_node.current_state.name in blocking_states:
+			print("[CHECK] Блокирующее состояние: ", player.state_machine_node.current_state.name)
+			return false
 	
-	# Если атака закончилась и есть buffered input - делаем следующую
-	if buffered_input and can_attack and combo_timer > 0.0 and not is_in_attack_animation:
-		print("▶️ Executing buffered input (combo_index: %d → %d)" % [current_combo_index, current_combo_index + 1])
-		buffered_input = false
-		perform_attack()
+	# Получить текущее оружие
+	current_weapon = player.current_weapon
+	if not current_weapon:
+		print("[CHECK] Нет текущего оружия")
+		return false
+	
+	# Проверить что это меч по idle анимации
+	var idle_anim = current_weapon.get("idle_anim")
+	if not idle_anim or not idle_anim.contains("sword"):
+		print("[CHECK] Не меч. Idle анимация: ", idle_anim)
+		return false
+	
+	# Не переключаем и не атакуем
+	if player.is_switching_weapon:
+		print("[CHECK] Переключение оружия")
+		return false
+	
+	if is_attacking:
+		print("[CHECK] Уже атакуем")
+		return false
+	
+	if not can_attack:
+		print("[CHECK] Кулдаун атаки")
+		return false
+	
+	print("[CHECK] ✓ Атака разрешена")
+	return true
 
 func perform_attack() -> void:
-	can_attack = false
-	is_attacking = true
-	is_in_attack_animation = true
-	current_combo_index += 1
+	if not can_perform_attack():
+		return
 	
-	print("🎯 DEBUG: current_combo_index = %d" % current_combo_index)
+	# Увеличить комбо
+	current_combo += 1
+	if current_combo > 3:
+		current_combo = 1
 	
-	if player:
-		player.is_attacking = true
-	
-	if current_combo_index > 3:
-		print("⚠️ DEBUG: Limiting combo to 3")
-		current_combo_index = 3
-	
-	var damage: float
-	var attack_name: String
-	var attack_duration: float
-	var is_finisher: bool = (current_combo_index >= 3)
-	
-	match current_combo_index:
+	# Определить анимацию и урон по комбо
+	var attack_anim: String
+	match current_combo:
 		1:
-			damage = attack1_damage
-			attack_name = "Light Attack"
-			attack_duration = attack1_duration
+			attack_anim = "sword_attack_light"
+			current_damage = light_damage
 		2:
-			damage = attack2_damage
-			attack_name = "Medium Attack"
-			attack_duration = attack2_duration
+			attack_anim = "sword_attack_medium"
+			current_damage = medium_damage
 		3:
-			damage = attack3_damage
-			attack_name = "Heavy Attack (Finisher)"
-			attack_duration = attack3_duration
+			attack_anim = "sword_attack_heavy"
+			current_damage = heavy_damage
 		_:
-			print("❌ ERROR: Unknown combo index!")
-			damage = attack1_damage
-			attack_name = "Unknown"
-			attack_duration = attack1_duration
+			attack_anim = "sword_attack_light"
+			current_damage = light_damage
 	
-	current_attack_damage = damage
+	print("\n========== НАЧАЛО АТАКИ ==========")
+	print("⚔ Атака: ", attack_anim)
+	print("  - Комбо: ", current_combo, "/3")
+	print("  - Урон: ", current_damage)
+	print("  - Текущая анимация ДО: ", state_machine_anim.get_current_node())
 	
-	print("⚔️ Combo %d: %s (%.0f damage, %.2fs duration)" % [current_combo_index, attack_name, damage, attack_duration])
+	# Переключить анимацию
+	state_machine_anim.travel(attack_anim)
 	
-	if visual_feedback:
-		visual_feedback.show_attack_feedback(current_combo_index)
+	print("  - Текущая анимация ПОСЛЕ travel: ", state_machine_anim.get_current_node())
+	print("  - Путь перехода: ", state_machine_anim.get_travel_path())
 	
-	# Процедурная анимация
-	if weapon_animator:
-		weapon_animator.play_attack(current_combo_index, attack_duration)
-	else:
-		print("⚠️ weapon_animator is null!")
+	# Обновить флаги
+	is_attacking = true
+	can_attack = false
+	attack_timer = attack_cooldown
+	combo_timer = combo_window
+	player.is_attacking = true
 	
-	# ЕСЛИ ФИНИШЕР - НЕ обновляем combo_timer
-	if not is_finisher:
-		combo_timer = combo_window
-		print("   ⏱️ combo_timer = %.2f (window for next attack)" % combo_timer)
-	else:
-		combo_timer = 0.0
-		print("   🔒 Finisher - combo window closed")
+	print("================================\n")
+
+# ========== SIGNAL CALLBACKS ==========
+func _on_attack_hit() -> void:
+	"""Вызывается когда срабатывает сигнал attack_hit из Hands"""
+	print("\n💥 [СИГНАЛ] attack_hit получен в MeleeCombat!")
+	print("  - Урон: ", current_damage)
+	deal_damage()
+
+func _on_attack_finished() -> void:
+	"""Вызывается когда срабатывает сигнал attack_finished из Hands"""
+	print("\n✓ [СИГНАЛ] attack_finished получен в MeleeCombat!")
+	attack_finished()
+
+func attack_finished() -> void:
+	"""Логика завершения атаки"""
+	print("\n========== ЗАВЕРШЕНИЕ АТАКИ ==========")
+	print("  - is_attacking: ", is_attacking)
 	
-	# RayCast проверка в середине анимации
-	var strike_delay = attack_duration * 0.35
-	await get_tree().create_timer(strike_delay, false).timeout
-	
-	if not is_instance_valid(self):
+	if not is_attacking:
+		print("  - Уже не атакуем, выход")
 		return
 	
-	perform_raycast_check()
+	print("  - Текущее комбо: ", current_combo)
+	print("  - Combo timer: ", combo_timer)
+	print("  - Текущая анимация: ", state_machine_anim.get_current_node())
 	
-	# Ждем окончания анимации
-	var remaining_time = attack_duration - strike_delay
-	await get_tree().create_timer(remaining_time, false).timeout
-	
-	if not is_instance_valid(self):
-		return
-	
-	# ЕСЛИ ФИНИШЕР - СРАЗУ начинаем сброс, НЕ разрешаем атаковать
-	if is_finisher:
-		print("🎯 COMBO FINISHED! Resetting...")
-		# НЕ ставим can_attack = true!
-		# НЕ разблокируем is_in_attack_animation!ч
-		
-		if player:
-			player.is_attacking = false
-		
-		await get_tree().create_timer(0.3, false).timeout
-		
-		if not is_instance_valid(self):
-			return
-		
-		# ТОЛЬКО ПОСЛЕ паузы - сбрасываем и разрешаем атаковать
-		reset_combo()
-		can_attack = true
-		is_in_attack_animation = false
-		print("   ✅ Combo reset complete, ready for new combo")
-	else:
-		# Обычная атака - разрешаем сразу
-		can_attack = true
-		is_in_attack_animation = false
-		print("   ✅ can_attack = true, is_in_attack_animation = false")
-		
-		if player:
-			player.is_attacking = false
-
-
-func perform_raycast_check() -> void:
-	melee_raycast.enabled = true
-	melee_raycast.force_raycast_update()
-	
-	if melee_raycast.is_colliding():
-		var hit_object = melee_raycast.get_collider()
-		if hit_object.has_method("take_damage"):
-			hit_object.take_damage(current_attack_damage)
-			print("💥 HIT!")
-	
-	melee_raycast.enabled = false
-
-func reset_combo() -> void:
-	current_combo_index = 0
 	is_attacking = false
-	is_in_attack_animation = false
+	player.is_attacking = false
+	
+	if combo_timer <= 0:
+		print("  - Таймер истёк, возврат в idle")
+		return_to_idle()
+	else:
+		print("  - Комбо активно (осталось ", combo_timer, "с), ожидание следующей атаки")
+	
+	print("=====================================\n")
+
+# Возврат в idle
+func return_to_idle() -> void:
+	if not state_machine_anim:
+		print("!!! return_to_idle: state_machine_anim = null")
+		return
+	
+	var transition_anim: String
+	
+	match current_combo:
+		1:
+			transition_anim = "sword_light_to_idle"
+		2:
+			transition_anim = "sword_medium_to_idle"
+		3:
+			transition_anim = "arm_sword_idle"
+		_:
+			transition_anim = "arm_sword_idle"
+	
+	print("\n🔄 ВОЗВРАТ В IDLE")
+	print("  - Целевая анимация: ", transition_anim)
+	print("  - Текущее состояние ДО travel: ", state_machine_anim.get_current_node())
+	
+	state_machine_anim.travel(transition_anim)
+	
+	# Проверка через кадр
+	await get_tree().process_frame
+	if is_instance_valid(state_machine_anim):
+		print("  - Текущее состояние ПОСЛЕ travel: ", state_machine_anim.get_current_node())
+		print("  - Путь перехода: ", state_machine_anim.get_travel_path())
+
+# ========== DAMAGE SYSTEM ==========
+func deal_damage() -> void:
+	var space_state := player.get_world_3d().direct_space_state
+	var from := player.global_position + Vector3.UP * 1.0
+	var forward := -player.global_transform.basis.z
+	var to := from + forward * attack_range
+	
+	# SphereCast для обнаружения врагов
+	var shape := SphereShape3D.new()
+	shape.radius = attack_radius
+	
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis(), to)
+	query.collision_mask = 1 << (enemy_layer - 1)
+	query.exclude = [player]
+	
+	var results: Array[Dictionary] = space_state.intersect_shape(query, 5)
+	
+	if results.is_empty():
+		print("  🎯 Промах (нет целей в радиусе)")
+		return
+	
+	# Нанести урон всем попавшим в радиус
+	for result: Dictionary in results:
+		var target: Node = result.collider
+		print("  🎯 ПОПАДАНИЕ по: ", target.name, " | Урон: ", current_damage)
+		
+		if target.has_method("take_damage"):
+			target.take_damage(current_damage)
+		elif target.has_method("hit"):
+			target.hit(current_damage)
+		elif target.has_method("damage"):
+			target.damage(current_damage)
+		else:
+			print("    ⚠ У цели нет метода для получения урона")
+
+# ========== HELPERS ==========
+func reset_combo() -> void:
+	current_combo = 0
+	print("\n🔄 Комбо сброшено (таймаут)\n")
+
+func cancel_attack() -> void:
+	"""Принудительно прервать атаку"""
+	print("\n❌ Атака отменена принудительно")
+	is_attacking = false
+	can_attack = true
+	player.is_attacking = false
 	combo_timer = 0.0
-	buffered_input = false
-	if player:
-		player.is_attacking = false
-	print("🔄 Combo reset")
+	attack_timer = 0.0
+	reset_combo()
