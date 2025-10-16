@@ -323,7 +323,26 @@ func update_animation(_delta: float, _force := false) -> void:
 		return
 	
 	var idle_anim := current_weapon.idle_anim if current_weapon else "idle"
-	var current_state: String = state_machine_anim.get_current_node()	
+	var current_state: String = state_machine_anim.get_current_node()
+	
+	# ========== НЕ ТРОГАЙ СОСТОЯНИЯ АТАК И ПЕРЕХОДОВ ==========
+	# Список состояний, которые эта функция НЕ должна изменять
+	var forbidden_states := [
+		"sword_attack_light",
+		"sword_attack_medium", 
+		"sword_attack_heavy",
+		"sword_light_to_idle",
+		"sword_medium_to_idle",
+		"arm_sword_equip",
+		"arm_sword_unequip"
+	]
+	
+	# Если текущее состояние - атака или переход, НЕ ПЕРЕКЛЮЧАЙ
+	if current_state in forbidden_states:
+		return
+	
+	# ========== ПРОСТО ДЕРЖИ IDLE (БЕЗ WALK) ==========
+	# Процедурная анимация ходьбы через viewmodel_camera.bob() уже работает
 	if current_state != idle_anim:
 		state_machine_anim.travel(idle_anim)
 

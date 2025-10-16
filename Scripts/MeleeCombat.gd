@@ -6,8 +6,7 @@ class_name MeleeCombat
 @export var light_damage: float = 25.0
 @export var medium_damage: float = 40.0
 @export var heavy_damage: float = 60.0
-@export var combo_window: float = 1.2
-@export var attack_cooldown: float = 0.5
+@export var combo_window: float = 0.6
 
 @export_group("Detection")
 @export var attack_range: float = 2.0
@@ -21,6 +20,7 @@ var attack_timer: float = 0.0
 var can_attack: bool = true
 var is_attacking: bool = false
 var current_damage: float = 0.0
+var attack_queued: bool = false
 
 # ========== REFERENCES ==========
 var player: CharacterBody3D
@@ -44,27 +44,30 @@ func _ready() -> void:
 	# Получить ссылки
 	var viewport_path = "Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport"
 	var anim_tree_path = viewport_path + "/viewmodel_camera/PLA/AnimationTree"
+	var anim_player_path = viewport_path + "/viewmodel_camera/PLA/AnimationPlayer"
 	var hands_path = viewport_path + "/viewmodel_camera/PLA/Hands"
 	
-	print("Путь к AnimationTree: ", anim_tree_path)
-	print("Путь к Hands: ", hands_path)
-	
 	animation_tree = player.get_node_or_null(anim_tree_path)
+	var anim_player = player.get_node_or_null(anim_player_path)
 	hands_node = player.get_node_or_null(hands_path)
 	
 	if not animation_tree:
-		push_error("MeleeCombat: AnimationTree не найден по пути: ", anim_tree_path)
+		push_error("MeleeCombat: AnimationTree не найден")
 		return
 	print("✓ AnimationTree найден")
 	
+	if not anim_player:
+		push_error("MeleeCombat: AnimationPlayer не найден")
+		return
+	print("✓ AnimationPlayer найден: ", anim_player.name)
+	
 	if not hands_node:
-		push_error("MeleeCombat: Hands node не найден по пути: ", hands_path)
+		push_error("MeleeCombat: Hands node не найден")
 		return
 	print("✓ Hands найден: ", hands_node.name)
 	
 	# Активировать AnimationTree
 	if not animation_tree.active:
-		push_warning("MeleeCombat: AnimationTree не активен! Активирую.")
 		animation_tree.active = true
 	print("✓ AnimationTree активен: ", animation_tree.active)
 	
@@ -75,19 +78,17 @@ func _ready() -> void:
 		return
 	print("✓ State Machine получен")
 	
-	# ПОДКЛЮЧИТЬ СИГНАЛЫ от Hands
+	# ========== ПОДКЛЮЧИТЬ СИГНАЛЫ ==========
+	
+	# AnimationTree signals
+	animation_tree.animation_finished.connect(_on_animation_tree_finished)
+	animation_tree.animation_started.connect(_on_animation_tree_started)
+	print("✓ AnimationTree сигналы подключены")
+	
+	# Hands signals
 	if hands_node.has_signal("attack_hit"):
 		hands_node.attack_hit.connect(_on_attack_hit)
 		print("✓ Сигнал attack_hit подключён к Hands")
-	else:
-		push_error("MeleeCombat: Сигнал attack_hit не найден на ноде Hands")
-		return
-	
-	if hands_node.has_signal("attack_finished"):
-		hands_node.attack_finished.connect(_on_attack_finished)
-		print("✓ Сигнал attack_finished подключён к Hands")
-	else:
-		push_warning("MeleeCombat: Сигнал attack_finished не найден на ноде Hands")
 	
 	print("========== MELEE COMBAT ГОТОВ ==========\n")
 
@@ -98,6 +99,17 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("attack"):
 		print("\n[INPUT] Нажата кнопка атаки")
+		
+		# ========== ЕСЛИ УЖЕ АТАКУЕМ - ПОСТАВЬ В ОЧЕРЕДЬ ==========
+		if is_attacking:
+			if can_queue_next_attack():
+				print("[INPUT] ⏱ Атака поставлена в очередь")
+				attack_queued = true
+			else:
+				print("[INPUT] ❌ Комбо недоступно (таймаут)")
+			return
+		
+		# Иначе атакуй сразу
 		if can_perform_attack():
 			perform_attack()
 		else:
@@ -134,38 +146,48 @@ func can_perform_attack() -> bool:
 		print("[CHECK] Нет текущего оружия")
 		return false
 	
-	# Проверить что это меч по idle анимации
+	# Проверить что это меч
 	var idle_anim = current_weapon.get("idle_anim")
 	if not idle_anim or not idle_anim.contains("sword"):
 		print("[CHECK] Не меч. Idle анимация: ", idle_anim)
 		return false
 	
-	# Не переключаем и не атакуем
+	# Не переключаем оружие
 	if player.is_switching_weapon:
 		print("[CHECK] Переключение оружия")
 		return false
 	
-	if is_attacking:
-		print("[CHECK] Уже атакуем")
-		return false
-	
-	if not can_attack:
-		print("[CHECK] Кулдаун атаки")
-		return false
+	# ========== УДАЛЕНО: if not can_attack ==========
+	# Проверка кулдауна больше не нужна
 	
 	print("[CHECK] ✓ Атака разрешена")
+	return true
+
+func can_queue_next_attack() -> bool:
+	"""Проверка: можно ли поставить следующую атаку в очередь"""
+	if combo_timer <= 0:
+		return false
+	
+	if current_combo >= 3:
+		return false
+	
 	return true
 
 func perform_attack() -> void:
 	if not can_perform_attack():
 		return
 	
+	# ========== СНАЧАЛА БЛОКИРУЙ update_animation ==========
+	is_attacking = true
+	player.is_attacking = true
+	attack_queued = false
+	
 	# Увеличить комбо
 	current_combo += 1
 	if current_combo > 3:
 		current_combo = 1
 	
-	# Определить анимацию и урон по комбо
+	# Определить анимацию и урон
 	var attack_anim: String
 	match current_combo:
 		1:
@@ -187,32 +209,89 @@ func perform_attack() -> void:
 	print("  - Урон: ", current_damage)
 	print("  - Текущая анимация ДО: ", state_machine_anim.get_current_node())
 	
-	# Переключить анимацию
+	# ========== ПРОСТО TRAVEL БЕЗ next() ==========
 	state_machine_anim.travel(attack_anim)
 	
 	print("  - Текущая анимация ПОСЛЕ travel: ", state_machine_anim.get_current_node())
 	print("  - Путь перехода: ", state_machine_anim.get_travel_path())
 	
-	# Обновить флаги
-	is_attacking = true
+	# Обновить таймеры
 	can_attack = false
-	attack_timer = attack_cooldown
 	combo_timer = combo_window
-	player.is_attacking = true
 	
 	print("================================\n")
 
 # ========== SIGNAL CALLBACKS ==========
+func _on_animation_tree_started(anim_name: StringName) -> void:
+	print("🌳 [AnimationTree] STARTED: ", anim_name)
+
+func _on_animation_tree_finished(anim_name: StringName) -> void:
+	print("🌳 [AnimationTree] FINISHED: ", anim_name)
+	_handle_animation_finished(String(anim_name))
+
+func _handle_animation_finished(anim_name: String) -> void:
+	"""Общая логика для обработки завершения анимации"""
+	print("\n🎬 ОБРАБОТКА ЗАВЕРШЕНИЯ: ", anim_name)
+	print("  - is_attacking: ", is_attacking)
+	print("  - current_combo: ", current_combo)
+	print("  - attack_queued: ", attack_queued)
+	
+	# Список transition анимаций
+	var transition_anims := ["sword_light_to_idle", "sword_medium_to_idle"]
+	
+	# Список анимаций атак
+	var attack_anims := ["sword_attack_light", "sword_attack_medium", "sword_attack_heavy"]
+	
+	# ========== ЕСЛИ ЗАКОНЧИЛАСЬ АНИМАЦИЯ АТАКИ ==========
+	if anim_name in attack_anims:
+		print("  ℹ Анимация атаки завершилась")
+		
+		# Heavy attack завершается сразу
+		if anim_name == "sword_attack_heavy":
+			print("  ✓ Heavy attack завершён, сброс флагов")
+			attack_finished()
+			return
+		
+		# ========== ПРОВЕРЬ ОЧЕРЕДЬ: ЕСТЬ ЛИ СЛЕДУЮЩАЯ АТАКА? ==========
+		if attack_queued and combo_timer > 0 and current_combo < 3:
+			print("  ⏩ ПРОДОЛЖАЮ КОМБО: запуск следующей атаки из очереди")
+			is_attacking = false
+			player.is_attacking = false
+			perform_attack()
+		else:
+			# ========== НЕТ ОЧЕРЕДИ - ПЕРЕХОД В TRANSITION ВРУЧНУЮ ==========
+			print("  🔄 Очереди нет, переход в transition анимацию")
+			var transition_anim: String
+			match anim_name:
+				"sword_attack_light":
+					transition_anim = "sword_light_to_idle"
+				"sword_attack_medium":
+					transition_anim = "sword_medium_to_idle"
+				_:
+					transition_anim = "sword_light_to_idle"
+			
+			print("  - Переход в: ", transition_anim)
+			state_machine_anim.travel(transition_anim)
+		return
+	
+	# ========== ЕСЛИ ЗАКОНЧИЛАСЬ TRANSITION АНИМАЦИЯ ==========
+	if anim_name in transition_anims:
+		print("  ✓ Transition завершён, сброс флагов")
+		attack_finished()
+		return
+	
+	# ========== ЕСЛИ ВЕРНУЛИСЬ В IDLE ==========
+	if anim_name == "arm_sword_idle" and is_attacking:
+		print("  ✓ Возврат в idle, сброс флагов")
+		attack_finished()
+
+
+
 func _on_attack_hit() -> void:
 	"""Вызывается когда срабатывает сигнал attack_hit из Hands"""
 	print("\n💥 [СИГНАЛ] attack_hit получен в MeleeCombat!")
 	print("  - Урон: ", current_damage)
 	deal_damage()
-
-func _on_attack_finished() -> void:
-	"""Вызывается когда срабатывает сигнал attack_finished из Hands"""
-	print("\n✓ [СИГНАЛ] attack_finished получен в MeleeCombat!")
-	attack_finished()
 
 func attack_finished() -> void:
 	"""Логика завершения атаки"""
@@ -225,48 +304,21 @@ func attack_finished() -> void:
 	
 	print("  - Текущее комбо: ", current_combo)
 	print("  - Combo timer: ", combo_timer)
-	print("  - Текущая анимация: ", state_machine_anim.get_current_node())
 	
+	# ========== СБРОС ФЛАГОВ АТАКИ ==========
 	is_attacking = false
 	player.is_attacking = false
+	attack_queued = false
 	
+	# ========== ТЕПЕРЬ МОЖНО БЕЗОПАСНО СБРОСИТЬ КОМБО ==========
 	if combo_timer <= 0:
-		print("  - Таймер истёк, возврат в idle")
-		return_to_idle()
+		print("  - Комбо истекло, сброс счётчика")
+		current_combo = 0  # Сброс здесь, когда is_attacking уже false
 	else:
-		print("  - Комбо активно (осталось ", combo_timer, "с), ожидание следующей атаки")
+		print("  - Комбо активно (осталось ", combo_timer, "с)")
 	
 	print("=====================================\n")
 
-# Возврат в idle
-func return_to_idle() -> void:
-	if not state_machine_anim:
-		print("!!! return_to_idle: state_machine_anim = null")
-		return
-	
-	var transition_anim: String
-	
-	match current_combo:
-		1:
-			transition_anim = "sword_light_to_idle"
-		2:
-			transition_anim = "sword_medium_to_idle"
-		3:
-			transition_anim = "arm_sword_idle"
-		_:
-			transition_anim = "arm_sword_idle"
-	
-	print("\n🔄 ВОЗВРАТ В IDLE")
-	print("  - Целевая анимация: ", transition_anim)
-	print("  - Текущее состояние ДО travel: ", state_machine_anim.get_current_node())
-	
-	state_machine_anim.travel(transition_anim)
-	
-	# Проверка через кадр
-	await get_tree().process_frame
-	if is_instance_valid(state_machine_anim):
-		print("  - Текущее состояние ПОСЛЕ travel: ", state_machine_anim.get_current_node())
-		print("  - Путь перехода: ", state_machine_anim.get_travel_path())
 
 # ========== DAMAGE SYSTEM ==========
 func deal_damage() -> void:
@@ -275,7 +327,7 @@ func deal_damage() -> void:
 	var forward := -player.global_transform.basis.z
 	var to := from + forward * attack_range
 	
-	# SphereCast для обнаружения врагов
+	# SphereCast
 	var shape := SphereShape3D.new()
 	shape.radius = attack_radius
 	
@@ -291,7 +343,6 @@ func deal_damage() -> void:
 		print("  🎯 Промах (нет целей в радиусе)")
 		return
 	
-	# Нанести урон всем попавшим в радиус
 	for result: Dictionary in results:
 		var target: Node = result.collider
 		print("  🎯 ПОПАДАНИЕ по: ", target.name, " | Урон: ", current_damage)
@@ -307,8 +358,20 @@ func deal_damage() -> void:
 
 # ========== HELPERS ==========
 func reset_combo() -> void:
+	"""Сброс комбо счётчика"""
+	print("\n🔄 ПОПЫТКА СБРОСА КОМБО")
+	print("  - is_attacking: ", is_attacking)
+	print("  - current_combo: ", current_combo)
+	
+	# ========== НЕ СБРАСЫВАЙ КОМБО ЕСЛИ АТАКА ЕЩЁ АКТИВНА ==========
+	if is_attacking:
+		print("  ⚠ Атака ещё активна, откладываю сброс комбо")
+		return
+	
+	print("  ✓ Комбо сброшено")
 	current_combo = 0
-	print("\n🔄 Комбо сброшено (таймаут)\n")
+	attack_queued = false
+
 
 func cancel_attack() -> void:
 	"""Принудительно прервать атаку"""
@@ -318,4 +381,5 @@ func cancel_attack() -> void:
 	player.is_attacking = false
 	combo_timer = 0.0
 	attack_timer = 0.0
+	attack_queued = false
 	reset_combo()
