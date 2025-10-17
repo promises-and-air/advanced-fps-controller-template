@@ -3,7 +3,7 @@ class_name GroundState
 
 
 func enter(_msg: Dictionary = {}) -> void:
-	(player as CharacterBody3D).floor_snap_length = 0.4  # Встроенное свойство CharacterBody3D
+	(player as CharacterBody3D).floor_snap_length = 0.4
 	player.can_jump = true
 	player.coyote_timer = 0.0
 	player.did_jump_from_ground = false

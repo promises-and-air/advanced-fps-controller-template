@@ -32,8 +32,6 @@ func _ready() -> void:
 	
 	# Входим в начальное состояние
 	if current_state:
-		if debug_transitions:
-			print("[StateMachine] Starting in state: ", current_state.name)
 		current_state.enter()
 	else:
 		push_error("StateMachine: No states found!")
@@ -72,9 +70,6 @@ func transition_to_state(next_state: State, msg: Dictionary = {}) -> void:
 	if not next_state or next_state == current_state:
 		return
 	
-	if debug_transitions:
-		print("[StateMachine] Transition: %s -> %s" % [current_state.name, next_state.name])
-	
 	# Выходим из текущего состояния
 	if current_state:
 		current_state.exit()
@@ -92,8 +87,3 @@ func transition_to(state_name: String) -> void:
 		transition_to_state(next_state)
 	else:
 		push_warning("StateMachine: State '%s' not found!" % state_name)
-
-
-# Debug helper
-func get_current_state_name() -> String:
-	return current_state.name if current_state else "None"

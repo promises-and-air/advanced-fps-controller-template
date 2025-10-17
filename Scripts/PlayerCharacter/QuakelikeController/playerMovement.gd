@@ -1,4 +1,3 @@
-# GitHub test - repository setup
 extends CharacterBody3D
 class_name PlayerMovement
 
@@ -85,12 +84,6 @@ var can_dash: bool = true
 # Fall tracking
 var fall_speed: float = 0.0
 
-# Weapon
-var current_weapon: WeaponData
-var is_switching_weapon: bool = false
-var is_attacking: bool = false
-var weapons := {}
-
 # ========== ONREADY VARIABLES ==========
 @onready var viewmodel_camera: Camera3D = $Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera
 @onready var animation_tree: AnimationTree = $Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera/PLA/AnimationTree
@@ -98,7 +91,7 @@ var weapons := {}
 @onready var camera_shaker: ShakerComponent3D = $Head/CameraHolder/CameraShaker/ShakerComponent3D
 @onready var head_bob_shaker: ShakerComponent3D = $Head/CameraHolder/CameraShaker/ShakerComponent3D2
 @onready var state_machine_node: StateMachine = $StateMachine
-@onready var melee_combat: MeleeCombat = $MeleeCombat
+
 # ========== SIGNALS ==========
 signal just_jumped
 signal just_landed
@@ -117,32 +110,20 @@ const DEBUG_MANTLE = false
 # Constants
 const EPSILON: float = 0.01
 
-
 func _ready() -> void:
 	add_to_group("player")
 	
-	# Weapon setup
-	weapons = {
-		0: preload("res://weapons/Arms.tres"),
-		1: preload("res://weapons/Arms.tres"),
-		2: preload("res://weapons/Sword.tres")
-	}
-	current_weapon = weapons.get(1, null)
-	
-	# Validation
 	assert(head != null, "Head node not found")
 	assert(camera != null, "Camera node not found")
 	assert(collider != null, "CollisionShape3D not found")
 	assert(viewmodel_camera != null, "viewmodel_camera node not found")
 	
-	# Crouch initialization
 	full_height = collider.shape.height
 	crouch_height = full_height / 2.0
 	head_offset = head.position.y
 	
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	
-	# Viewport size
 	var viewport = $Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport
 	if is_instance_valid(viewport):
 		viewport.size = DisplayServer.window_get_size()
@@ -167,17 +148,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	# Weapon switching
-	if Input.is_action_just_pressed("weapon_1"):
-		switch_weapon(1)
-	elif Input.is_action_just_pressed("weapon_2"):
-		switch_weapon(2)
-	
 	# Viewmodel sync
 	if is_instance_valid(viewmodel_camera) and is_instance_valid(camera):
 		viewmodel_camera.global_transform = camera.global_transform
-	
-	update_animation(delta)
 
 
 # ========== CAMERA & EFFECTS ==========
@@ -313,99 +286,8 @@ func get_horizontal_angle(vec1: Vector3, vec2: Vector3) -> float:
 	return abs(vec1.angle_to(vec2))
 
 
-# ========== WEAPON SYSTEM ==========
-func update_animation(_delta: float, _force := false) -> void:
-	# НЕ переключать анимации во время атаки или смены оружия
-	if is_switching_weapon or is_attacking:
-		return
-	
-	if not is_instance_valid(state_machine_anim):
-		return
-	
-	var idle_anim := current_weapon.idle_anim if current_weapon else "idle"
-	var current_state: String = state_machine_anim.get_current_node()
-	
-	# ========== НЕ ТРОГАЙ СОСТОЯНИЯ АТАК И ПЕРЕХОДОВ ==========
-	# Список состояний, которые эта функция НЕ должна изменять
-	var forbidden_states := [
-		"sword_attack_light",
-		"sword_attack_medium", 
-		"sword_attack_heavy",
-		"sword_light_to_idle",
-		"sword_medium_to_idle",
-		"arm_sword_equip",
-		"arm_sword_unequip"
-	]
-	
-	# Если текущее состояние - атака или переход, НЕ ПЕРЕКЛЮЧАЙ
-	if current_state in forbidden_states:
-		return
-	
-	# ========== ПРОСТО ДЕРЖИ IDLE (БЕЗ WALK) ==========
-	# Процедурная анимация ходьбы через viewmodel_camera.bob() уже работает
-	if current_state != idle_anim:
-		state_machine_anim.travel(idle_anim)
-
-
-func switch_weapon(slot: int) -> void:
-	if is_switching_weapon or is_attacking:
-		return
-	
-	if not weapons.has(slot):
-		return
-	
-	var new_weapon: WeaponData = weapons[slot]
-	
-	if current_weapon == new_weapon:
-		if weapons.has(0):
-			await play_transition(current_weapon.unequip_anim, current_weapon.unequip_time)
-			if not is_instance_valid(self):
-				return
-			current_weapon = weapons[0]
-			if is_on_floor():
-				update_animation(0.0, true)
-		return
-	
-	if current_weapon and current_weapon.unequip_anim != "":
-		await play_transition(current_weapon.unequip_anim, current_weapon.unequip_time)
-	
-	if not is_instance_valid(self):
-		return
-	
-	current_weapon = new_weapon
-	await play_transition(current_weapon.equip_anim, current_weapon.equip_time)
-	
-	if not is_instance_valid(self):
-		return
-	
-	var input_vector := Vector2(
-		Input.get_action_strength("right") - Input.get_action_strength("left"),
-		Input.get_action_strength("forward") - Input.get_action_strength("backward")
-	)
-	var has_input := input_vector.length() > input_deadzone
-	var horizontal_velocity := Vector3(velocity.x, 0, velocity.z)
-	var current_speed := horizontal_velocity.length()
-	
-	if has_input and current_speed > walk_start_threshold:
-		state_machine_anim.travel(current_weapon.walk_anim)
-	else:
-		state_machine_anim.travel(current_weapon.idle_anim)
-
-
-func play_transition(anim_name: String, duration: float) -> void:
-	if anim_name == "":
-		return
-	is_switching_weapon = true
-	state_machine_anim.travel(anim_name)
-	await get_tree().create_timer(duration, false).timeout
-	if not is_instance_valid(self):
-		return
-	is_switching_weapon = false
-
-
 # ========== MANTLE SYSTEM ==========
 func get_mantle_info() -> Dictionary:
-	
 	if not raycast_mantle_lower.is_colliding():
 		return {"can_mantle": false}
 	
