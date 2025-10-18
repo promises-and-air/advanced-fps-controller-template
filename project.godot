@@ -24,7 +24,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/initial_position=Vector2i(0, 480)
 window/size/borderless=true
-window/stretch/mode="canvas_items"
+window/stretch/mode="viewport"
 window/vsync/vsync_mode=0
 
 [editor_plugins]
