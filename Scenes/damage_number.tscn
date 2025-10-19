@@ -3,6 +3,9 @@
 [ext_resource type="Script" uid="uid://dm4ftkm8c3ew8" path="res://Scripts/UI/damage_number.gd" id="1_n4jia"]
 
 [sub_resource type="FontFile" id="FontFile_n4jia"]
+subpixel_positioning = 0
+msdf_pixel_range = 14
+msdf_size = 128
 cache/0/48/0/ascent = 0.0
 cache/0/48/0/descent = 0.0
 cache/0/48/0/underline_position = 0.0
@@ -18,9 +21,15 @@ cache/0/32/0/descent = 0.0
 cache/0/32/0/underline_position = 0.0
 cache/0/32/0/underline_thickness = 0.0
 cache/0/32/0/scale = 1.0
+cache/0/128/0/ascent = 0.0
+cache/0/128/0/descent = 0.0
+cache/0/128/0/underline_position = 0.0
+cache/0/128/0/underline_thickness = 0.0
+cache/0/128/0/scale = 1.0
 
 [node name="Label3D" type="Label3D"]
 billboard = 1
+render_priority = 10
 modulate = Color(1, 0, 0, 1)
 text = "15"
 font = SubResource("FontFile_n4jia")

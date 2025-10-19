@@ -3,275 +3,202 @@ class_name BaseWeapon extends Node3D
 
 @export var weapon_data: WeaponData
 
-@onready var weapon_mesh_container: Node3D = $WeaponMesh
+@onready var weapon_mount: Node3D = $WeaponMount 
+@onready var weapon_mesh_container: Node3D = $WeaponMount/WeaponMesh 
+@onready var combo_reset_timer: Timer = Timer.new()
 
-var base_rotation: Vector3
-var base_position: Vector3
 var current_tween: Tween = null
-
 var current_combo_index: int = 0
-var combo_timer: float = 0.0
-var combo_active: bool = false
+var is_combo_active: bool = false
+var is_animation_finished: bool = true
 
+var idle_offset: Vector3
+var base_mesh_rotation: Vector3
+
+@export_group("Animation Curves")
+@export var windup_ease: Tween.EaseType = Tween.EASE_OUT
+@export var windup_trans: Tween.TransitionType = Tween.TRANS_CUBIC
+@export var strike_ease: Tween.EaseType = Tween.EASE_IN
+@export var strike_trans: Tween.TransitionType = Tween.TRANS_SINE
+@export var recovery_ease: Tween.EaseType = Tween.EASE_IN_OUT
+@export var recovery_trans: Tween.TransitionType = Tween.TRANS_CUBIC
+
+@export_group("Animation Timing")
+@export var windup_fraction: float = 0.35
+@export var strike_fraction: float = 0.25
+@export var recovery_fraction: float = 0.4
+
+@export_group("Animation Intensity")
+@export var position_multiplier: float = 1.0
+@export var rotation_multiplier: float = 1.0
+
+signal attack_hit_window_started(combo_index: int, step_data: ComboStepData)
+signal attack_finished()
 
 func _ready() -> void:
 	print("🔧 BaseWeapon READY: ", name)
-	base_rotation = rotation
-	base_position = position
 	
+	if position != Vector3.ZERO:
+		push_warning("⚠️ BaseWeapon position not (0,0,0). Resetting.")
+		position = Vector3.ZERO
+	
+	if weapon_mount:
+		idle_offset = weapon_mount.position
+		print("✅ WeaponMount Found. Idle Offset saved: ", idle_offset)
+	else:
+		push_error("❌ WeaponMount not found! Position animation will fail.")
+	
+	if weapon_mesh_container:
+		base_mesh_rotation = Vector3.ZERO
+		weapon_mesh_container.rotation_degrees = base_mesh_rotation
+		print("✅ WeaponMeshContainer Found. Rotation reset to 0.")
+	else:
+		push_error("❌ WeaponMesh container not found! Rotation animation will fail.")
+
+	# ✅ Настройка combo reset таймера
+	if not combo_reset_timer.is_inside_tree():
+		add_child(combo_reset_timer)
+		
+	combo_reset_timer.one_shot = true
+	combo_reset_timer.timeout.connect(Callable(self, "_on_combo_timeout")) # Используем Callable
+
 	_set_weapon_layer(2)
-
-
-func _process(delta: float) -> void:
-	if combo_active:
-		combo_timer -= delta
-		if combo_timer <= 0:
-			reset_combo()
-
+	
+	if not weapon_data:
+		push_error("BaseWeapon: weapon_data not assigned!")
+	elif weapon_data.get_combo_count() == 0:
+		push_warning("BaseWeapon: weapon_data has no combo steps!")
 
 func _set_weapon_layer(layer: int) -> void:
+	if not weapon_mesh_container:
+		return
 	_apply_layer_recursive(weapon_mesh_container, layer)
-
 
 func _apply_layer_recursive(node: Node, layer: int) -> void:
 	if node is VisualInstance3D:
 		node.layers = 1 << (layer - 1)
 	
-	for child in node.get_children():
+	for child in node.get_children(): 
 		_apply_layer_recursive(child, layer)
 
-
 func attack() -> void:
-	var combo_count = weapon_data.combo_count if weapon_data else 3
+	if not is_animation_finished:
+		return
+	
+	if not weapon_data or weapon_data.get_combo_count() == 0:
+		push_error("BaseWeapon: Cannot attack without combo steps!")
+		return
+	
+	var combo_count = weapon_data.get_combo_count()
 	
 	if current_combo_index >= combo_count:
 		current_combo_index = 0
 	
 	print("⚔️ COMBO ATTACK ", current_combo_index + 1, "/", combo_count)
 	
-	match current_combo_index:
-		0:
-			_attack_combo_1()
-		1:
-			_attack_combo_2()
-		2:
-			_attack_combo_3()
+	is_animation_finished = false
+	is_combo_active = true
+	combo_reset_timer.start(weapon_data.combo_window)
+	
+	var step_data = weapon_data.get_combo_step(current_combo_index)
+	
+	if step_data:
+		_perform_attack_animation(step_data)
+		
+		var duration = weapon_data.swing_duration * step_data.speed_multiplier
+		var hit_delay = duration * step_data.hit_timing
+		
+		var saved_combo_index = current_combo_index
+		
+		# ✅ Используем Callable для безопасного bind
+		var timer = get_tree().create_timer(hit_delay)
+		timer.timeout.connect(Callable(self, "_emit_hit_window").bind(saved_combo_index, step_data), CONNECT_ONE_SHOT)
 	
 	current_combo_index += 1
-	combo_active = true
-	combo_timer = weapon_data.combo_window if weapon_data else 1.0
 
+# ✅ Безопасная эмиссия сигнала
+func _emit_hit_window(combo_idx: int, step_data: ComboStepData) -> void:
+	if not is_inside_tree():
+		return
+	attack_hit_window_started.emit(combo_idx, step_data)
+
+func _perform_attack_animation(step_data: ComboStepData) -> void:
+	if not weapon_mount or not weapon_mesh_container:
+		return
+	_kill_tween()
+	
+	var duration = weapon_data.swing_duration * step_data.speed_multiplier
+	
+	current_tween = create_tween()
+	current_tween.set_parallel(false)
+	
+	var windup_rot_offset = step_data.windup_rotation * rotation_multiplier
+	var strike_rot_offset = step_data.strike_rotation * rotation_multiplier
+	
+	var windup_pos = idle_offset + step_data.windup_position * position_multiplier
+	var strike_pos = idle_offset + step_data.strike_position * position_multiplier
+	
+	# Фаза 1: Замах
+	current_tween.tween_property(weapon_mesh_container, "rotation_degrees", windup_rot_offset, duration * windup_fraction).set_ease(windup_ease).set_trans(windup_trans)
+	current_tween.parallel().tween_property(weapon_mount, "position", windup_pos, duration * windup_fraction).set_ease(windup_ease).set_trans(windup_trans)
+	
+	# Фаза 2: Удар
+	current_tween.tween_property(weapon_mesh_container, "rotation_degrees", strike_rot_offset, duration * strike_fraction).set_ease(strike_ease).set_trans(strike_trans)
+	current_tween.parallel().tween_property(weapon_mount, "position", strike_pos, duration * strike_fraction).set_ease(strike_ease).set_trans(strike_trans)
+	
+	# Фаза 3: Возврат
+	current_tween.tween_property(weapon_mesh_container, "rotation_degrees", Vector3.ZERO, duration * recovery_fraction).set_ease(recovery_ease).set_trans(recovery_trans)
+	current_tween.parallel().tween_property(weapon_mount, "position", idle_offset, duration * recovery_fraction).set_ease(recovery_ease).set_trans(recovery_trans)
+	
+	current_tween.finished.connect(_on_animation_complete, CONNECT_ONE_SHOT)
+
+func _on_animation_complete() -> void:
+	is_animation_finished = true
+	attack_finished.emit()
+	
+	# 💡 ОЧИСТКА: Убираем reset position = Vector3.ZERO, так как это должно быть константой.
+	# Если BaseWeapon не двигается, эта строка избыточна и потенциально опасна.
+	weapon_mount.position = idle_offset
+	weapon_mesh_container.rotation_degrees = Vector3.ZERO
+		
+	print("✅ Attack animation complete. Position and Rotation reset.")
+
+func _kill_tween() -> void:
+	if current_tween:
+		if current_tween.is_valid():
+			current_tween.kill()
+		current_tween = null
+
+func _on_combo_timeout() -> void:
+	if is_animation_finished:
+		reset_combo()
 
 func reset_combo() -> void:
 	current_combo_index = 0
-	combo_active = false
+	is_combo_active = false
+	combo_reset_timer.stop()
 	print("🔄 Combo reset")
 
-
-# ✅ КОМБО 1: Быстрый горизонтальный удар (разведка)
-# КОМБО 1: Быстрый горизонтальный slash (право → лево)
-func _attack_combo_1() -> void:
-	var duration = _get_combo_duration(0)
-	
-	current_tween = create_tween()
-	current_tween.set_parallel(false)  # ✅ ПОСЛЕДОВАТЕЛЬНО!
-	current_tween.set_ease(Tween.EASE_IN_OUT)
-	current_tween.set_trans(Tween.TRANS_CUBIC)
-	
-	# ФАЗА 1: Замах вправо (35% времени)
-	var windup_rot = Vector3(-25, 60, -15)
-	var windup_pos = base_position + Vector3(0.05, 0.0, 0.05)
-	
-	var phase1 = create_tween()
-	phase1.set_parallel(true)
-	phase1.tween_property(self, "rotation_degrees", windup_rot, duration * 0.35).set_ease(Tween.EASE_OUT)
-	phase1.tween_property(self, "position", windup_pos, duration * 0.35).set_ease(Tween.EASE_OUT)
-	
-	await phase1.finished
-	
-	# ФАЗА 2: Быстрый срез влево (25% времени)
-	var strike_rot = Vector3(-15, -70, 30)
-	var strike_pos = base_position + Vector3(-0.08, -0.05, -0.15)
-	
-	var phase2 = create_tween()
-	phase2.set_parallel(true)
-	phase2.tween_property(self, "rotation_degrees", strike_rot, duration * 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
-	phase2.tween_property(self, "position", strike_pos, duration * 0.25).set_ease(Tween.EASE_IN)
-	
-	await phase2.finished
-	
-	# ФАЗА 3: Follow-through (15% времени)
-	var follow_rot = Vector3(-10, -80, 35)
-	var follow_pos = base_position + Vector3(-0.1, -0.03, -0.12)
-	
-	var phase3 = create_tween()
-	phase3.set_parallel(true)
-	phase3.tween_property(self, "rotation_degrees", follow_rot, duration * 0.15).set_ease(Tween.EASE_OUT)
-	phase3.tween_property(self, "position", follow_pos, duration * 0.15).set_ease(Tween.EASE_OUT)
-	
-	await phase3.finished
-	
-	# ФАЗА 4: Возврат (25% времени)
-	var phase4 = create_tween()
-	phase4.set_parallel(true)
-	phase4.tween_property(self, "rotation_degrees", base_rotation, duration * 0.25).set_ease(Tween.EASE_IN_OUT)
-	phase4.tween_property(self, "position", base_position, duration * 0.25).set_ease(Tween.EASE_IN_OUT)
-	
-	await phase4.finished
-	
-	_on_attack_finished()
-
-
-# КОМБО 2: Вертикальный overhead slash (сверху вниз)
-func _attack_combo_2() -> void:
-	var duration = _get_combo_duration(1)
-	
-	current_tween = create_tween()
-	current_tween.set_parallel(false)
-	
-	# ФАЗА 1: Поднятие меча высоко вверх (40% времени)
-	var windup_rot = Vector3(-80, 15, -10)
-	var windup_pos = base_position + Vector3(0.0, 0.12, -0.08)
-	
-	var phase1 = create_tween()
-	phase1.set_parallel(true)
-	phase1.tween_property(self, "rotation_degrees", windup_rot, duration * 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	phase1.tween_property(self, "position", windup_pos, duration * 0.4).set_ease(Tween.EASE_OUT)
-	
-	await phase1.finished
-	
-	# ФАЗА 2: Мощный удар вниз (25% времени - быстро!)
-	var strike_rot = Vector3(65, -10, 20)
-	var strike_pos = base_position + Vector3(0.0, -0.15, 0.15)
-	
-	var phase2 = create_tween()
-	phase2.set_parallel(true)
-	phase2.tween_property(self, "rotation_degrees", strike_rot, duration * 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
-	phase2.tween_property(self, "position", strike_pos, duration * 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
-	
-	await phase2.finished
-	
-	# ФАЗА 3: Follow-through (15% времени)
-	var follow_rot = Vector3(75, -15, 25)
-	var follow_pos = base_position + Vector3(0.0, -0.18, 0.18)
-	
-	var phase3 = create_tween()
-	phase3.set_parallel(true)
-	phase3.tween_property(self, "rotation_degrees", follow_rot, duration * 0.15).set_ease(Tween.EASE_OUT)
-	phase3.tween_property(self, "position", follow_pos, duration * 0.15).set_ease(Tween.EASE_OUT)
-	
-	await phase3.finished
-	
-	# ФАЗА 4: Возврат (20% времени)
-	var phase4 = create_tween()
-	phase4.set_parallel(true)
-	phase4.tween_property(self, "rotation_degrees", base_rotation, duration * 0.2).set_ease(Tween.EASE_IN_OUT)
-	phase4.tween_property(self, "position", base_position, duration * 0.2).set_ease(Tween.EASE_IN_OUT)
-	
-	await phase4.finished
-	
-	_on_attack_finished()
-
-
-# КОМБО 3: Мощный thrust/stab финишер (выпад вперёд)
-func _attack_combo_3() -> void:
-	var duration = _get_combo_duration(2)
-	
-	current_tween = create_tween()
-	current_tween.set_parallel(false)
-	
-	# ФАЗА 1: Длинный замах назад-вправо (45% времени)
-	var windup_rot = Vector3(15, 80, -25)
-	var windup_pos = base_position + Vector3(0.1, 0.05, -0.2)
-	
-	var phase1 = create_tween()
-	phase1.set_parallel(true)
-	phase1.tween_property(self, "rotation_degrees", windup_rot, duration * 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	phase1.tween_property(self, "position", windup_pos, duration * 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	
-	await phase1.finished
-	
-	# ФАЗА 2: Мощный thrust вперёд (30% времени - драматично!)
-	var strike_rot = Vector3(-5, 0, 0)
-	var strike_pos = base_position + Vector3(-0.05, -0.05, 0.3)
-	
-	var phase2 = create_tween()
-	phase2.set_parallel(true)
-	phase2.tween_property(self, "rotation_degrees", strike_rot, duration * 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
-	phase2.tween_property(self, "position", strike_pos, duration * 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
-	
-	await phase2.finished
-	
-	# ФАЗА 3: Небольшой recoil (10% времени)
-	var recoil_rot = Vector3(10, -5, 5)
-	var recoil_pos = base_position + Vector3(0.0, 0.0, 0.25)
-	
-	var phase3 = create_tween()
-	phase3.set_parallel(true)
-	phase3.tween_property(self, "rotation_degrees", recoil_rot, duration * 0.1).set_ease(Tween.EASE_OUT)
-	phase3.tween_property(self, "position", recoil_pos, duration * 0.1).set_ease(Tween.EASE_OUT)
-	
-	await phase3.finished
-	
-	# ФАЗА 4: Возврат (15% времени)
-	var phase4 = create_tween()
-	phase4.set_parallel(true)
-	phase4.tween_property(self, "rotation_degrees", base_rotation, duration * 0.15).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
-	phase4.tween_property(self, "position", base_position, duration * 0.15).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
-	
-	await phase4.finished
-	
-	_on_attack_finished()
-
-
-
-# ✅ НОВАЯ ФУНКЦИЯ: Получить длительность атаки с множителем
-func _get_combo_duration(combo_index: int) -> float:
+func can_continue_combo() -> bool:
 	if not weapon_data:
-		return 0.5
-	
-	var base_duration = weapon_data.swing_duration
-	
-	match combo_index:
-		0:
-			return base_duration * weapon_data.combo_1_speed_multiplier
-		1:
-			return base_duration * weapon_data.combo_2_speed_multiplier
-		2:
-			return base_duration * weapon_data.combo_3_speed_multiplier
-		_:
-			return base_duration
+		return false
+	return current_combo_index < weapon_data.get_combo_count() and is_combo_active
 
+func is_attack_finished() -> bool:
+	return is_animation_finished
 
-# ✅ НОВАЯ ФУНКЦИЯ: Получить множитель урона текущего комбо
-func get_combo_damage_multiplier() -> float:
-	if not weapon_data:
-		return 1.0
-	
-	match current_combo_index - 1:  # -1 потому что индекс уже увеличен
-		0:
-			return weapon_data.combo_1_damage_multiplier
-		1:
-			return weapon_data.combo_2_damage_multiplier
-		2:
-			return weapon_data.combo_3_damage_multiplier
-		_:
-			return 1.0
-
-
-func _on_attack_finished() -> void:
-	current_tween = null
-
+func get_current_combo_index() -> int:
+	return current_combo_index
 
 func pause_animation() -> void:
-	if current_tween and current_tween.is_running():
+	if current_tween and current_tween.is_valid() and current_tween.is_running():
 		current_tween.pause()
 
-
 func resume_animation() -> void:
-	if current_tween and current_tween.is_valid():
+	if current_tween and current_tween.is_valid() and not current_tween.is_running():
 		current_tween.play()
 
-
-func get_combo_index() -> int:
-	return current_combo_index
+func _exit_tree() -> void:
+	_kill_tween()
+	if combo_reset_timer:
+		combo_reset_timer.stop()

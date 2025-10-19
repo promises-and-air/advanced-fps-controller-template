@@ -11,10 +11,10 @@ extends Camera3D
 @export var landRotation: Vector3 = Vector3(-0.5, 0, 0)
 @export var landRotAnimation: ProceduralCurve
 
-@export var hitShake: Vector3 = Vector3(0.3, 0.3, 0.1)
+@export var hitShake: Vector3 = Vector3(0.3, 0.3, 0.1) # Базовая амплитуда тряски
 @export var hitShakeAnimation: ProceduralCurve
 
-@onready var rotationAnims = [jumpAnimation, landRotAnimation, hitShakeAnimation]  # ← Добавили hitShakeAnimation
+@onready var rotationAnims = [jumpAnimation, landRotAnimation, hitShakeAnimation]
 @onready var posAnims = [landPosAnimation]
 @onready var tiltAnims = [slideAnimation, wallRunAnimation]
 
@@ -51,14 +51,14 @@ func _ready() -> void:
 	assert(landRotAnimation != null, "landRotAnimation curve not assigned")
 	assert(slideAnimation != null, "slideAnimation curve not assigned")
 	assert(wallRunAnimation != null, "wallRunAnimation curve not assigned")
-	assert(hitShakeAnimation != null, "hitShakeAnimation curve not assigned")  # ✅ НОВОЕ
+	assert(hitShakeAnimation != null, "hitShakeAnimation curve not assigned")
 	
 	jumpAnimation.set_targets(Vector3.ZERO, jumpRotation, Vector3.ZERO)
 	landPosAnimation.set_targets(Vector3.ZERO, landPosition, Vector3.ZERO)
 	landRotAnimation.set_targets(Vector3.ZERO, landRotation, Vector3.ZERO)
 	slideAnimation.set_targets(0.0, slideTilt, slideTilt)
 	wallRunAnimation.set_targets(0.0, wallRunTilt, wallRunTilt)
-	hitShakeAnimation.set_targets(Vector3.ZERO, hitShake, Vector3.ZERO)  # ✅ НОВОЕ
+	hitShakeAnimation.set_targets(Vector3.ZERO, hitShake, Vector3.ZERO) # Базовые цели
 
 
 func _process(delta: float) -> void:
@@ -84,34 +84,57 @@ func _process(delta: float) -> void:
 			break
 	
 	# Apply only the active animations
+	var new_rotation_degrees = rotation_degrees
+	
 	if active_rotation_anim:
-		rotation_degrees = active_rotation_anim.step(delta)
+		new_rotation_degrees = active_rotation_anim.step(delta)
 	
 	if active_position_anim:
 		position = active_position_anim.step(delta)
 	
 	if active_tilt_anim:
-		rotation_degrees.z = active_tilt_anim.step(delta)
+		new_rotation_degrees.z = active_tilt_anim.step(delta)
 
-func start_hit_shake() -> void:
+	rotation_degrees = new_rotation_degrees
+
+
+# ✅ ИСПРАВЛЕНИЕ: Функция принимает аргумент 'strength'
+func start_hit_shake(strength: float = 1.0) -> void:
+	# 1. Останавливаем конкурирующие анимации
 	landPosAnimation.force_stop()
 	landRotAnimation.force_stop()
-	hitShakeAnimation.start(rotation_degrees)
-	print("📳 Hit shake started!")
+	
+	# 2. Масштабируем целевую амплитуду тряски
+	var scaled_hit_shake = hitShake * strength
+	
+	# 3. Перенастраиваем ProceduralCurve с масштабированной амплитудой
+	hitShakeAnimation.set_targets(Vector3.ZERO, scaled_hit_shake, Vector3.ZERO) 
+	
+	# 4. Запускаем анимацию
+	hitShakeAnimation.start(rotation_degrees) 
+	
+	print("📳 Hit shake started! Strength: ", strength)
+
 
 func startJumpAnimation() -> void:
 	landPosAnimation.force_stop()
 	landRotAnimation.force_stop()
+	# ✅ ВОССТАНОВЛЕНИЕ: Сбрасываем hitShakeAnimation к базовым целям, чтобы избежать масштабирования
+	hitShakeAnimation.set_targets(Vector3.ZERO, hitShake, Vector3.ZERO) 
 	jumpAnimation.start(rotation_degrees)
 
 
 func startLandAnimation() -> void:
 	jumpAnimation.force_stop()
+	# ✅ ВОССТАНОВЛЕНИЕ: Сбрасываем hitShakeAnimation к базовым целям
+	hitShakeAnimation.set_targets(Vector3.ZERO, hitShake, Vector3.ZERO) 
 	landPosAnimation.start(position)
 	landRotAnimation.start(rotation_degrees)
 
 
 func startTilt(anim: ProceduralCurve) -> void:
+	# ✅ ВОССТАНОВЛЕНИЕ: Сбрасываем hitShakeAnimation к базовым целям
+	hitShakeAnimation.set_targets(Vector3.ZERO, hitShake, Vector3.ZERO) 
 	for i in rotationAnims:
 		i.force_stop()
 	

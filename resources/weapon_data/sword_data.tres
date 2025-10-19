@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3 uid="uid://bcx7qnuxpk37v"]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=6 format=3 uid="uid://bcx7qnuxpk37v"]
 
+[ext_resource type="Script" uid="uid://b3k71rsuqko21" path="res://Scripts/combat/combat_step_data.gd" id="1_0fgyk"]
 [ext_resource type="Script" uid="uid://b3nqec2b0hggh" path="res://resources/weapon_data/weapon_data.gd" id="1_rfy0o"]
+[ext_resource type="Resource" uid="uid://c0ihpgxgq35se" path="res://Scripts/combat/combat_steps/sword_combo_1.tres" id="2_5dxk5"]
+[ext_resource type="Resource" uid="uid://cqo2h5wqyftdt" path="res://Scripts/combat/combat_steps/sword_combo_2.tres" id="3_l86rn"]
+[ext_resource type="Resource" uid="uid://bbh8hbyr1sg4x" path="res://Scripts/combat/combat_steps/sword_combo_3.tres" id="4_degry"]
 
 [resource]
 script = ExtResource("1_rfy0o")
 weapon_name = "Stone Sword"
-damage = 15
-attack_speed = 0.7
-swing_arc = Vector3(50, -20, 30)
+combo_steps = Array[ExtResource("1_0fgyk")]([ExtResource("2_5dxk5"), ExtResource("3_l86rn"), ExtResource("4_degry")])
 metadata/_custom_type_script = "uid://b3nqec2b0hggh"

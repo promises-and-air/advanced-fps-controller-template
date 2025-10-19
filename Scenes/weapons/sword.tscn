@@ -50,10 +50,10 @@ shadow_mesh = SubResource("ArrayMesh_y4vo8")
 [node name="BaseWeapon" instance=ExtResource("1_chkhu")]
 weapon_data = ExtResource("2_tnka2")
 
-[node name="SwordModel" type="Node3D" parent="WeaponMesh" index="0"]
-transform = Transform3D(0.33495745, 0.3110362, -1.1149373, -0.28596404, 1.146939, 0.2340524, 1.1216296, 0.19953059, 0.39263144, -10, -0.82, 18.06)
+[node name="WeaponMount" parent="." index="0"]
+transform = Transform3D(0.28848365, 0.25671792, -0.9224278, -0.23747711, 0.95246863, 0.190809, 0.92756766, 0.16401021, 0.33573627, -10, -0.8, 18)
 
-[node name="Object_2" type="MeshInstance3D" parent="WeaponMesh/SwordModel" index="0"]
+[node name="Sword" type="MeshInstance3D" parent="WeaponMount/WeaponMesh" index="0"]
 layers = 2
 mesh = SubResource("ArrayMesh_dm4eo")
 skeleton = NodePath("")

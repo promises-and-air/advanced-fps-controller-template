@@ -33,6 +33,7 @@ func _create_health_bar() -> void:
 	bar_mesh = MeshInstance3D.new()
 	add_child(bar_mesh)
 	
+	# 💡 ИСПРАВЛЕНИЕ: Вернули создание геометрии (BoxMesh)!
 	var box_mesh = BoxMesh.new()
 	box_mesh.size = Vector3(bar_width, bar_height, 0.02)
 	bar_mesh.mesh = box_mesh
@@ -41,24 +42,17 @@ func _create_health_bar() -> void:
 	bar_material = StandardMaterial3D.new()
 	bar_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bar_material.albedo_color = Color.GREEN
+	
+	# ✅ Оптимизация: Включаем Billboard в материале (вместо _process)
+	bar_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED 
+	
 	bar_mesh.material_override = bar_material
 	
-	# Позиция над головой
+	# Позиция над головой.
 	bar_mesh.position = Vector3(0, offset_y, 0)
-	
-	# Billboard (всегда смотрит на камеру)
-	bar_mesh.top_level = true
 
 
-func _process(_delta: float) -> void:
-	if not bar_mesh:
-		return
-	
-	# Billboard эффект - смотрит на камеру
-	var camera = get_viewport().get_camera_3d()
-	if camera:
-		bar_mesh.global_position = global_position + Vector3(0, offset_y, 0)
-		bar_mesh.look_at(camera.global_position, Vector3.UP)
+# ❌ Удалена функция _process (она больше не нужна!)
 
 
 func _on_health_changed(current: float, max_value: float) -> void:
@@ -71,13 +65,31 @@ func _update_bar() -> void:
 	
 	var health_percent = health.current_health / health.max_health
 	
-	# Масштабируем bar
-	bar_mesh.scale.x = health_percent
+	# 1. 🛑 УДАЛИТЬ: bar_mesh.scale.x = health_percent
 	
-	# Меняем цвет в зависимости от HP
+	# 2. ✅ ИСПРАВЛЕНИЕ: Создаем новую геометрию с правильной шириной
+	var current_bar_width = bar_width * health_percent
+	
+	var box_mesh = BoxMesh.new()
+	box_mesh.size = Vector3(current_bar_width, bar_height, 0.02)
+	bar_mesh.mesh = box_mesh
+	
+	# 3. Смещение полосы влево, чтобы выглядело как "уменьшение"
+	# Полоса должна сдвигаться на половину разницы между полной и текущей шириной
+	var x_offset = (bar_width - current_bar_width) / 2.0
+	bar_mesh.position.x = -x_offset
+	
+	# Сохраняем вертикальный сдвиг
+	bar_mesh.position.y = offset_y 
+	
+	# 4. Меняем цвет в зависимости от HP
 	if health_percent > 0.6:
 		bar_material.albedo_color = Color.GREEN
 	elif health_percent > 0.3:
 		bar_material.albedo_color = Color.ORANGE
 	else:
 		bar_material.albedo_color = Color.RED
+	
+	# Важно: Снова применить материал, чтобы он был привязан к новому мешу
+	# В некоторых случаях Godot может потерять материал при смене меша.
+	bar_mesh.material_override = bar_material
