@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://c3dr0smqrw2kf"]
+
+[ext_resource type="Script" uid="uid://mwemg2sjfona" path="res://Scripts/weaponSystem/base_weapon.gd" id="1_6o4b2"]
+
+[node name="BaseWeapon" type="Node3D"]
+script = ExtResource("1_6o4b2")
+
+[node name="WeaponMesh" type="Node3D" parent="."]

@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3 uid="uid://qmc4pyn46b8x"]
+
+[ext_resource type="Script" uid="uid://dm4ftkm8c3ew8" path="res://Scripts/UI/damage_number.gd" id="1_n4jia"]
+
+[sub_resource type="FontFile" id="FontFile_n4jia"]
+cache/0/48/0/ascent = 0.0
+cache/0/48/0/descent = 0.0
+cache/0/48/0/underline_position = 0.0
+cache/0/48/0/underline_thickness = 0.0
+cache/0/48/0/scale = 1.0
+cache/0/16/0/ascent = 0.0
+cache/0/16/0/descent = 0.0
+cache/0/16/0/underline_position = 0.0
+cache/0/16/0/underline_thickness = 0.0
+cache/0/16/0/scale = 1.0
+cache/0/32/0/ascent = 0.0
+cache/0/32/0/descent = 0.0
+cache/0/32/0/underline_position = 0.0
+cache/0/32/0/underline_thickness = 0.0
+cache/0/32/0/scale = 1.0
+
+[node name="Label3D" type="Label3D"]
+billboard = 1
+modulate = Color(1, 0, 0, 1)
+text = "15"
+font = SubResource("FontFile_n4jia")
+outline_size = 24
+script = ExtResource("1_n4jia")

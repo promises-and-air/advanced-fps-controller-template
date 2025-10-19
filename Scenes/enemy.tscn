@@ -1,0 +1,44 @@
+[gd_scene load_steps=8 format=3 uid="uid://1wwu0601lcgg"]
+
+[ext_resource type="Script" uid="uid://cqlpfcrbo62ot" path="res://Scripts/Others/enemy.gd" id="1_afpow"]
+[ext_resource type="Script" uid="uid://bjsqeodxee5rv" path="res://Scripts/health.gd" id="1_hghv2"]
+[ext_resource type="Script" uid="uid://cb06rlpi7kh5q" path="res://Scripts/UI/health_bar.gd" id="2_1f0kj"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1f0kj"]
+albedo_color = Color(1, 0, 0, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_afpow"]
+material = SubResource("StandardMaterial3D_1f0kj")
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_287tu"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_0830c"]
+radius = 0.6
+
+[node name="Enemy" type="CharacterBody3D"]
+collision_layer = 20
+collision_mask = 5
+script = ExtResource("1_afpow")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("CapsuleMesh_afpow")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_287tu")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("1_hghv2")
+max_health = 1000.0
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 32
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+shape = SubResource("CapsuleShape3D_0830c")
+
+[node name="HealthBar" type="Node3D" parent="."]
+script = ExtResource("2_1f0kj")
+health_node_path = NodePath("../Health")
+bar_height = 0.15
+offset_y = 1.5

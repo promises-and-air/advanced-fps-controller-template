@@ -1,29 +1,24 @@
-[gd_scene load_steps=32 format=4 uid="uid://oj3blpxqf1bl"]
+[gd_scene load_steps=27 format=4 uid="uid://oj3blpxqf1bl"]
 
-[ext_resource type="Texture2D" uid="uid://bfwyc4jxmsgx1" path="res://assets/forest/sky.png" id="1_fj0np"]
 [ext_resource type="PackedScene" uid="uid://bwggrf7sbmkcv" path="res://Scenes/PlayerCharacterScene.tscn" id="1_tvhlt"]
 [ext_resource type="Texture2D" uid="uid://cosanfwg57e4y" path="res://Arts/Textures/kenney_prototype_textures/orange/texture_03.png" id="2_v37ox"]
-[ext_resource type="Texture2D" uid="uid://21tsfvc2nkfc" path="res://assets/forest/ground.png" id="3_8maci"]
+[ext_resource type="Texture2D" uid="uid://d3ra2umfk6q1k" path="res://Arts/Textures/kenney_prototype_textures/dark/texture_05.png" id="3_8maci"]
 [ext_resource type="Texture2D" uid="uid://c3wt61i40kd0n" path="res://Arts/Textures/kenney_prototype_textures/dark/texture_03.png" id="3_lilqa"]
 [ext_resource type="Script" uid="uid://nm1r0occ4iy4" path="res://Scripts/Others/JumppadScript.gd" id="4_nyumb"]
-[ext_resource type="Script" uid="uid://bhr1u1sv6ddvv" path="res://Scripts/Others/TestEnemy.gd" id="5_7tq46"]
+[ext_resource type="PackedScene" uid="uid://1wwu0601lcgg" path="res://Scenes/enemy.tscn" id="7_g5b6t"]
 [ext_resource type="MeshLibrary" uid="uid://cps2tcmv6m5sm" path="res://assets/forest/tree_mesh.tres" id="8_fj0np"]
 [ext_resource type="PackedScene" uid="uid://rmx7u8iie5cg" path="res://Scenes/campfire.tscn" id="9_40m4e"]
 [ext_resource type="Texture2D" uid="uid://dywkln7yc2q3l" path="res://assets/forest/foliage_foliage.png" id="10_fj0np"]
 
-[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_40m4e"]
-panorama = ExtResource("1_fj0np")
-
-[sub_resource type="Sky" id="Sky_iebnq"]
-sky_material = SubResource("PanoramaSkyMaterial_40m4e")
+[sub_resource type="Sky" id="Sky_8maci"]
 
 [sub_resource type="Environment" id="Environment_pyxgo"]
-background_mode = 2
-sky = SubResource("Sky_iebnq")
-tonemap_mode = 2
-tonemap_white = 11.52
+background_energy_multiplier = 1.43
+sky = SubResource("Sky_8maci")
+ambient_light_color = Color(0.9552004, 0.96159345, 0.96563655, 1)
+ambient_light_energy = 2.72
+tonemap_exposure = 2.18
 glow_enabled = true
-fog_enabled = true
 fog_light_color = Color(0.14017183, 0.15623155, 0.18122098, 1)
 fog_density = 0.04
 fog_sky_affect = 0.799
@@ -37,10 +32,8 @@ uv1_world_triplanar = true
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_st80m"]
 albedo_texture = ExtResource("3_8maci")
 metallic_specular = 0.0
-uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
 uv1_world_triplanar = true
-texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ygjqq"]
 albedo_texture = ExtResource("3_lilqa")
@@ -60,16 +53,6 @@ albedo_color = Color(0.12549, 0.568627, 1, 1)
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_vm7yl"]
 height = 0.15
 radius = 2.0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5opx6"]
-albedo_color = Color(1, 0, 0, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_kaic0"]
-material = SubResource("StandardMaterial3D_5opx6")
-size = Vector3(1, 4, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_atpwd"]
-size = Vector3(1, 4, 1)
 
 [sub_resource type="Shader" id="Shader_idoe8"]
 code = "// NOTE: Shader automatically converted from Godot Engine 4.5.stable's StandardMaterial3D.
@@ -219,7 +202,6 @@ environment = SubResource("Environment_pyxgo")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="Environment"]
 transform = Transform3D(-0.866023, -0.433016, 0.250001, 0, 0.499998, 0.866027, -0.500003, 0.749999, -0.43301, 0, 0, 0)
-visible = false
 layers = 31
 shadow_enabled = true
 
@@ -473,6 +455,9 @@ collision_layer = 8
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0425774, 0)
 shape = SubResource("CylinderShape3D_vm7yl")
 
+[node name="Enemy" parent="Map/Jumppads/Jumppad" instance=ExtResource("7_g5b6t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.017012, 0.84921503, -4.4188747)
+
 [node name="Jumppad3" type="CSGCylinder3D" parent="Map/Jumppads"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -220.88, 44.4149, -62.1605)
 layers = 4
@@ -526,20 +511,6 @@ collision_layer = 8
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Map/Jumppads/Jumppad4/Area3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0425774, 0)
 shape = SubResource("CylinderShape3D_vm7yl")
-
-[node name="TestEnemy" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.435, 2.4, -8.22)
-visible = false
-collision_layer = 20
-collision_mask = 5
-script = ExtResource("5_7tq46")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="TestEnemy"]
-layers = 4
-mesh = SubResource("BoxMesh_kaic0")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="TestEnemy"]
-shape = SubResource("BoxShape3D_atpwd")
 
 [node name="Trees" type="GridMap" parent="."]
 mesh_library = ExtResource("8_fj0np")
