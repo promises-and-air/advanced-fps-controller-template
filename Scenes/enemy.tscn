@@ -1,7 +1,7 @@
 [gd_scene load_steps=8 format=3 uid="uid://1wwu0601lcgg"]
 
 [ext_resource type="Script" uid="uid://cqlpfcrbo62ot" path="res://Scripts/Others/enemy.gd" id="1_afpow"]
-[ext_resource type="Script" uid="uid://bjsqeodxee5rv" path="res://Scripts/health.gd" id="1_hghv2"]
+[ext_resource type="Script" uid="uid://bjsqeodxee5rv" path="res://Scripts/weaponSystem/health.gd" id="1_hghv2"]
 [ext_resource type="Script" uid="uid://cb06rlpi7kh5q" path="res://Scripts/UI/health_bar.gd" id="2_1f0kj"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1f0kj"]

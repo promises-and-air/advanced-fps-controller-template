@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3 uid="uid://bwggrf7sbmkcv"]
+[gd_scene load_steps=43 format=3 uid="uid://bwggrf7sbmkcv"]
 
 [ext_resource type="Script" uid="uid://ca7gowohpmsx4" path="res://Scripts/PlayerCharacter/QuakelikeController/playerMovement.gd" id="1_3aho1"]
 [ext_resource type="Curve" uid="uid://cfrywcgb3icf7" path="res://Scripts/PlayerCharacter/QuakelikeController/45degreecurve.tres" id="2_4qff7"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://crm0oehiwfse0" path="res://Scenes/viewmodel_camera.tscn" id="13_4qff7"]
 [ext_resource type="Script" uid="uid://dagj6q680feiv" path="res://addons/shaker/data/Vector3/BaseShakerType3D.gd" id="14_hk0st"]
 [ext_resource type="Script" uid="uid://cag7686hpmjtv" path="res://addons/shaker/data/Vector3/ShakerTypeNoiseShake3D.gd" id="15_1rskr"]
+[ext_resource type="Resource" uid="uid://bcx7qnuxpk37v" path="res://resources/weapon_data/sword_data.tres" id="15_do0ij"]
 [ext_resource type="Script" uid="uid://c6p8i70e7v4r4" path="res://addons/shaker/data/Vector3/ShakerPreset3D.gd" id="16_touoi"]
 [ext_resource type="Script" uid="uid://cqqllsd47fdx5" path="res://addons/shaker/data/Vector3/ShakerTypeSineWave3D.gd" id="17_thytq"]
 [ext_resource type="Script" uid="uid://b1drv2x10t4bn" path="res://Scripts/PlayerCharacter/QuakelikeController/grappleHook.gd" id="18_4hp3t"]
@@ -160,46 +161,68 @@ dash_return_time = 1.0
 mantle_animation_curve = SubResource("Curve_msp70")
 
 [node name="Skeleton3D" parent="Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera/PLA/Hands" index="0"]
-bones/0/rotation = Quaternion(-0.2617159, -0.41037318, 0.8283166, -0.27747124)
-bones/1/rotation = Quaternion(0.41465425, -0.5068839, 0.47851047, 0.584943)
-bones/2/rotation = Quaternion(0.10425513, -0.052331552, 0.11468293, 0.98652935)
-bones/3/rotation = Quaternion(0.05092286, -0.015192613, -0.27950272, 0.95867324)
-bones/4/rotation = Quaternion(-0.0013897038, -0.021663794, -0.26355308, 0.9644007)
-bones/5/rotation = Quaternion(-0.017171724, -0.018341899, -0.27481988, 0.96116745)
-bones/6/rotation = Quaternion(-5.291543e-08, -2.23504e-07, -0.2803653, 0.9598934)
-bones/9/rotation = Quaternion(-0.15938258, -0.04340162, -0.33887726, 0.9262158)
-bones/12/rotation = Quaternion(-0.12271229, 0.023253407, -0.3298674, 0.93572885)
-bones/15/rotation = Quaternion(0.42613932, 0.53849876, -0.006911722, 0.72689515)
-bones/16/rotation = Quaternion(-0.003725114, 0.03323695, -0.34581205, 0.93770754)
-bones/17/rotation = Quaternion(0.29739666, 0.9545902, -0.01665514, -0.0059485044)
-bones/19/position = Vector3(15.59364, -5.5037355, -9.446546)
-bones/19/rotation = Quaternion(-0.03627245, 0.47253078, 0.5339545, -0.70020825)
-bones/21/position = Vector3(16.168314, -5.511407, 10.317324)
-bones/21/rotation = Quaternion(0.61173874, 0.5179154, 0.05860556, -0.5950671)
-bones/23/rotation = Quaternion(0.25280592, 0.4158869, 0.8259307, -0.284545)
-bones/24/rotation = Quaternion(0.43933108, -0.5775893, 0.41653064, 0.54761404)
-bones/26/rotation = Quaternion(0.13237616, 0.23040274, 0.03470055, 0.9634246)
-bones/27/rotation = Quaternion(0.06488715, -0.064009756, 0.32200757, 0.94233936)
-bones/28/rotation = Quaternion(0.03608554, -0.011494389, 0.21766824, 0.97528785)
-bones/30/rotation = Quaternion(-0.015629744, -0.017721761, 0.29467112, 0.9553066)
-bones/31/rotation = Quaternion(-0.009854652, 0.011512514, 0.50533724, 0.8627889)
-bones/32/rotation = Quaternion(0.00018251968, 0.013356265, 0.23086154, 0.972895)
-bones/33/rotation = Quaternion(-0.14035264, 0.11988387, 0.3148199, 0.9310304)
-bones/34/rotation = Quaternion(-0.06307024, -0.018083887, 0.3812648, 0.9221347)
-bones/35/rotation = Quaternion(-0.015678572, 0.018053506, 0.35510373, 0.93452114)
-bones/36/rotation = Quaternion(-0.15341827, 0.014525253, 0.36294377, 0.91897976)
-bones/37/rotation = Quaternion(0.044141132, -0.007551087, 0.31726438, 0.9472793)
-bones/38/rotation = Quaternion(-0.013785735, 0.05043383, 0.42682752, 0.90282047)
-bones/39/rotation = Quaternion(0.024228992, 0.67493886, 0.3788721, 0.63271356)
-bones/40/rotation = Quaternion(-0.039562237, 0.053611003, -0.35266218, 0.9333756)
-bones/41/rotation = Quaternion(0.26384535, 0.9643697, 0.019033631, -0.0038062127)
+bones/0/rotation = Quaternion(-0.26061198, -0.41100594, 0.8286272, -0.2766452)
+bones/1/rotation = Quaternion(0.40609097, -0.49482366, 0.48738632, 0.5938808)
+bones/2/rotation = Quaternion(0.10308412, -0.054945458, 0.11476186, 0.98650116)
+bones/3/rotation = Quaternion(0.051660027, -0.015772182, -0.28400776, 0.9572994)
+bones/4/rotation = Quaternion(-0.0010407832, -0.02168335, -0.2790441, 0.96003294)
+bones/5/rotation = Quaternion(-0.016850902, -0.018637083, -0.29145494, 0.9562546)
+bones/6/position = Vector3(7.325116e-07, 4.1502466, 0.02729806)
+bones/6/rotation = Quaternion(-6.5638076e-08, -2.2887588e-07, -0.27916297, 0.9602438)
+bones/7/rotation = Quaternion(-2.9993285e-07, -1.5948093e-07, -0.48638353, 0.87374544)
+bones/8/rotation = Quaternion(1.9479593e-07, -2.6456847e-08, -0.21206468, 0.97725564)
+bones/9/position = Vector3(-1.063994e-07, 4.133015, -0.9819843)
+bones/9/rotation = Quaternion(-0.15950571, -0.042946912, -0.33623427, 0.9271786)
+bones/10/rotation = Quaternion(0.034460966, 0.011733799, -0.30693448, 0.9510342)
+bones/11/rotation = Quaternion(-0.006960135, -0.0017185464, -0.401504, 0.91582924)
+bones/12/position = Vector3(0.2899329, 3.4228518, -2.0570035)
+bones/12/rotation = Quaternion(-0.12685825, 0.023781968, -0.32796612, 0.93583107)
+bones/13/rotation = Quaternion(0.021406434, -0.059507452, -0.3706361, 0.9266226)
+bones/14/rotation = Quaternion(0.030058684, -0.032679006, -0.33014682, 0.94288474)
+bones/15/rotation = Quaternion(0.43412817, 0.53210294, -0.014368678, 0.7267687)
+bones/16/rotation = Quaternion(-0.004341811, 0.03316202, -0.3631695, 0.9311227)
+bones/17/rotation = Quaternion(0.3400844, 0.9402286, -0.01690613, -0.005192415)
+bones/19/position = Vector3(15.565148, -5.4897776, -9.506389)
+bones/19/rotation = Quaternion(-0.04851366, 0.4620477, 0.53431195, -0.7061651)
+bones/20/position = Vector3(-7.0033264, 8.042379, -20.732306)
+bones/21/position = Vector3(16.166397, -5.5027657, 10.350026)
+bones/21/rotation = Quaternion(0.6050958, 0.523787, 0.057401735, -0.59683436)
+bones/22/position = Vector3(-7.0033264, 8.042379, 20.732336)
+bones/23/position = Vector3(-5.5112815, 0.48890412, 8.320259)
+bones/23/rotation = Quaternion(0.25244355, 0.4161169, 0.82596487, -0.28443134)
+bones/24/rotation = Quaternion(0.4425391, -0.5813565, 0.41355836, 0.54328)
+bones/26/rotation = Quaternion(0.1374904, 0.23568806, 0.026420597, 0.96169096)
+bones/27/rotation = Quaternion(0.064036235, -0.06486104, 0.33442336, 0.93800515)
+bones/28/rotation = Quaternion(0.035808254, -0.012853755, 0.21889023, 0.9750076)
+bones/29/rotation = Quaternion(0.042676784, -0.039863806, 0.22161725, 0.9733835)
+bones/30/rotation = Quaternion(-0.02089204, -0.023688475, 0.29819787, 0.9539814)
+bones/31/rotation = Quaternion(-0.0131726265, 0.015388645, 0.5116411, 0.85896045)
+bones/32/rotation = Quaternion(0.00024395599, 0.017849531, 0.23715886, 0.97130686)
+bones/33/rotation = Quaternion(-0.13026492, 0.12446601, 0.3148447, 0.9318863)
+bones/34/rotation = Quaternion(-0.06576091, -0.018417813, 0.3859929, 0.9199705)
+bones/35/rotation = Quaternion(-0.019675927, 0.020045508, 0.36298668, 0.93137085)
+bones/36/rotation = Quaternion(-0.15503447, 0.013626765, 0.3668394, 0.9171737)
+bones/37/rotation = Quaternion(0.041683346, -0.007450256, 0.32151598, 0.94595695)
+bones/38/rotation = Quaternion(-0.017578011, 0.05436057, 0.43524045, 0.8984997)
+bones/39/rotation = Quaternion(0.028318116, 0.6759376, 0.3777727, 0.6321348)
+bones/40/rotation = Quaternion(-0.04534686, 0.052476253, -0.37251928, 0.9254292)
+bones/41/rotation = Quaternion(0.27125317, 0.9623401, 0.017785063, -0.0026158441)
+bones/42/rotation = Quaternion(0.50000006, 0.49999994, 0.5, -0.49999994)
+
+[node name="r_IK" parent="Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera/PLA/Hands/Skeleton3D" index="0"]
+transform = Transform3D(0.4447043, 0.7024014, -0.55576116, 0.565364, 0.2611282, 0.7824166, 0.6946954, -0.66215146, -0.28098774, 16.166397, -5.5027657, 10.350026)
+
+[node name="WeaponSlot" parent="Head/CameraHolder/CameraShaker/Camera/SubViewportContainer/SubViewport/viewmodel_camera/PLA" index="3" node_paths=PackedStringArray("hitbox_sync", "camera_shaker")]
+hitbox_sync = NodePath("../../../../../WeaponHitbox")
+current_weapon_data = ExtResource("15_do0ij")
+camera_shaker = NodePath("../../../../../..")
 
 [node name="WeaponHitbox" type="Node3D" parent="Head/CameraHolder/CameraShaker/Camera"]
 transform = Transform3D(1, -2.98023e-08, 1.49012e-08, 2.98023e-08, 1, -3.7252899e-09, -1.49012e-08, 3.7252907e-09, 1, -3.16795e-08, 5.9604645e-08, 5.96046e-08)
 script = ExtResource("19_43gd7")
 
 [node name="Hitbox" type="Area3D" parent="Head/CameraHolder/CameraShaker/Camera/WeaponHitbox"]
-collision_layer = 64
+collision_layer = 0
 collision_mask = 32
 
 [node name="ShakerComponent3D" type="Node3D" parent="Head/CameraHolder/CameraShaker"]

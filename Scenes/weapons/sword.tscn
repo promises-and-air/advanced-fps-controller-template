@@ -1,6 +1,5 @@
-[gd_scene load_steps=8 format=4 uid="uid://bgb6b5we1hs4f"]
+[gd_scene load_steps=7 format=4 uid="uid://bgb6b5we1hs4f"]
 
-[ext_resource type="PackedScene" uid="uid://c3dr0smqrw2kf" path="res://Scenes/weapons/base_weapon.tscn" id="1_chkhu"]
 [ext_resource type="Resource" uid="uid://bcx7qnuxpk37v" path="res://resources/weapon_data/sword_data.tres" id="2_tnka2"]
 [ext_resource type="Texture2D" uid="uid://bvbxjlpyi35n8" path="res://assets/weapons/stone_sword_0.png" id="3_8eqvy"]
 [ext_resource type="Texture2D" uid="uid://brjbqx3ywmp74" path="res://assets/weapons/stone_sword_1.png" id="4_5sndr"]
@@ -47,7 +46,7 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_y4vo8")
 
-[node name="BaseWeapon" instance=ExtResource("1_chkhu")]
+[node name="BaseWeapon"]
 weapon_data = ExtResource("2_tnka2")
 
 [node name="WeaponMount" parent="." index="0"]

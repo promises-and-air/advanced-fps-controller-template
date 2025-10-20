@@ -2,228 +2,207 @@
 extends Node3D
 class_name WeaponManager
 
-# ==============================================================================
-# ⬇️ Свойства и Константы
-# ==============================================================================
-const SWORD_SCENE = preload("res://scenes/weapons/sword.tscn")
-# 💡 УЛУЧШЕНИЕ: Хэши для InputMap для лучшей производительности
-const INPUT_ATTACK = "attack" 
-const INPUT_WEAPON_1 = "weapon_1"
-const INPUT_WEAPON_2 = "weapon_2"
+# 💡 УКАЖИ ЭТИ УЗЛЫ В ИНСПЕКТОРЕ
+@export var anim_tree: AnimationTree
+@export var hitbox_sync: WeaponHitboxSync
+@export var current_weapon_data: WeaponData # 💡 Перетащи сюда свой sword_data.tres
+@export var camera_shaker: Node3D
+# "Пульты" для управления "этажами" AnimationTree
+var root_playback: AnimationNodeStateMachinePlayback
+var armed_playback: AnimationNodeStateMachinePlayback
 
-var current_weapon: BaseWeapon = null
-# 💡 УЛУЧШЕНИЕ: Типизируем для безопасности и автодополнения
-var weapon_hitbox_sync: WeaponHitboxSync = null 
+# Ввод
+const INPUT_ATTACK = "attack"
+const INPUT_WEAPON_1 = "weapon_1" # (Убрать оружие)
+const INPUT_WEAPON_2 = "weapon_2" # (Экипировать меч)
 
-@onready var hands_mesh: Node3D = get_node_or_null("../Hands")
-
-var is_attacking: bool = false
-var attack_queued: bool = false
-var can_queue_combo: bool = false # Флаг: Можно ли сейчас нажать для продолжения комбо
-
-# 💡 ОПТИМИЗАЦИЯ: Убираем дублирующие флаги _attack_held, _weapon1_held и т.д.
-# Для кнопок ввода Godot лучше использовать события или Input.is_action_just_pressed.
-# Это упростит _physics_process.
-
-# ==============================================================================
-# ⬇️ Godot Lifecycle Methods
-# ==============================================================================
+# Флаги для буферизации комбо
+var can_combo: bool = false
+var attack_buffered: bool = false # Наш главный флаг "памяти"
+var current_combo_step: int = 0 # 0=Idle, 1=Light, 2=Medium, 3=Heavy
 
 func _ready() -> void:
-	add_to_group("weapon_manager")
+	await get_tree().process_frame
+	root_playback = anim_tree.get("parameters/playback")
 	
-	print("✅ WeaponManager READY at: ", get_path())
-	
-	# 💡 УЛУЧШЕНИЕ: Выносим поиск хитбокса в @onready или кэшируем его
-	weapon_hitbox_sync = _find_weapon_hitbox()
-	
-	if weapon_hitbox_sync:
-		print("✅ Found WeaponHitbox syncer at: ", weapon_hitbox_sync.get_path())
-	else:
-		push_warning("⚠️ WeaponHitbox not found - attacks won't deal damage!")
+	# 💡 Мы получаем "пульт" сразу. Он будет 'null', пока мы не в 'Armed_Stance'.
+	# (Мы исправим это в _process)
+	armed_playback = anim_tree.get("parameters/Armed_Stance/playback") 
 
 func _process(_delta: float) -> void:
-	# 💡 КРИТИЧЕСКОЕ ИЗМЕНЕНИЕ: Читаем состояние Input Map напрямую.
-	# Это работает, даже если события были потреблены, но ЛКМ не является 
-	# физической клавишей, поэтому мы используем _process.
 	
-	# 1. Атака (читаем нажатие в этом кадре)
+	# 💡 ИСПРАВЛЕНИЕ: Если "пульта" нет (мы в Unarmed_Idle),
+	# мы должны попытаться получить его *каждый кадр*.
+	if armed_playback == null:
+		if root_playback.get_current_node() == "Armed_Stance":
+			armed_playback = anim_tree.get("parameters/Armed_Stance/playback")
+		else:
+			# Мы все еще в Unarmed_Idle, выходим из _process
+			# (Но сначала читаем ввод, чтобы 'try_equip_weapon' сработал)
+			if Input.is_action_just_pressed(INPUT_ATTACK):
+				try_attack()
+			if Input.is_action_just_pressed(INPUT_WEAPON_2):
+				try_equip_weapon()
+			if Input.is_action_just_pressed(INPUT_WEAPON_1):
+				try_unequip_weapon()
+			return
+	
+	# Если мы дошли сюда, 'armed_playback' *точно* существует.
+	
+	# Сбрасываем "пульт", если убрали оружие
+	if root_playback.get_current_node() != "Armed_Stance":
+		armed_playback = null
+		return
+
+	# --- Логика буферизации (когда в 'Armed_Stance') ---
+	var current_state = armed_playback.get_current_node()
+
+	if current_state == "Sword_Idle":
+		if current_combo_step != 0:
+			_reset_combo_state()
+		if attack_buffered:
+			try_attack() 
+
+	# Чтение ввода (когда в 'Armed_Stance')
 	if Input.is_action_just_pressed(INPUT_ATTACK):
 		try_attack()
-	
-	# 2. Смена оружия (также читаем нажатие в этом кадре)
-	if Input.is_action_just_pressed(INPUT_WEAPON_1):
-		try_set_weapon_slot(1)
-	
 	if Input.is_action_just_pressed(INPUT_WEAPON_2):
-		try_set_weapon_slot(2)
-
-# 💡 ОПТИМИЗАЦИЯ: _physics_process теперь пуст (поскольку _process обрабатывает ввод)
-func _physics_process(_delta: float) -> void:
-	pass
-
-# 💡 УЛУЧШЕНИЕ: Более чистый способ поиска, не зависящий от конкретного узла "player"
-func _find_weapon_hitbox() -> WeaponHitboxSync:
-	# Ищем узел, который сам является WeaponHitboxSync
-	var hitbox_sync = get_tree().root.find_child("WeaponHitbox", true, false) 
-	
-	if hitbox_sync is WeaponHitboxSync:
-		return hitbox_sync
-	else:
-		# Пытаемся найти через группу "player" как резервный вариант
-		var player = get_tree().get_first_node_in_group("player")
-		if player:
-			var hitbox = player.find_child("WeaponHitbox", true, false)
-			if hitbox is WeaponHitboxSync:
-				return hitbox
-	
-	push_error("WeaponManager: WeaponHitbox (WeaponHitboxSync class) not found!")
-	return null
+		try_equip_weapon()
+	if Input.is_action_just_pressed(INPUT_WEAPON_1):
+		try_unequip_weapon()
 
 # ==============================================================================
-# ⬇️ Weapon Equipping Logic
+# ⬇️ Логика Экипировки и Атаки
 # ==============================================================================
 
-func try_set_weapon_slot(slot_index: int) -> void:
-	match slot_index:
-		1: # Слот 1: Убрать оружие (голые руки)
-			unequip_weapon()
-		2: # Слот 2: Меч
-			equip_weapon(SWORD_SCENE)
-		_:
-			push_warning("Invalid weapon slot index: " + str(slot_index))
-
-func equip_weapon(weapon_scene: PackedScene) -> void:
-	# 💡 ЛОГИКА: Сначала всегда снимаем предыдущее оружие, если оно есть
-	if current_weapon:
-		# Если пытаемся экипировать то же самое, просто выходим
-		if current_weapon.get_script().resource_path == weapon_scene.resource_path:
-			return
-		unequip_weapon(false) # Снимаем без сброса флагов атаки
-
-	current_weapon = weapon_scene.instantiate() as BaseWeapon
-	add_child(current_weapon)
-	
-	# 💡 ЛУЧШАЯ ПРАКТИКА: Используем `Callable` для подключения сигналов
-	current_weapon.attack_hit_window_started.connect(Callable(self, "_on_weapon_hit_window"))
-	current_weapon.attack_finished.connect(Callable(self, "_on_weapon_attack_finished"))
-	
-	if hands_mesh:
-		hands_mesh.visible = false
-	
-	if weapon_hitbox_sync:
-		weapon_hitbox_sync.set_weapon(current_weapon)
-	
-	var weapon_name = current_weapon.weapon_data.weapon_name if current_weapon.weapon_data else "Unknown"
-	print("⚔️ Equipped: ", weapon_name)
-
-# 💡 ИСПРАВЛЕНИЕ: Добавляем аргумент, чтобы избежать сброса комбо, если мы просто меняем оружие
-func unequip_weapon(reset_state: bool = true) -> void:
-	if current_weapon and is_instance_valid(current_weapon):
-		current_weapon.queue_free()
-		current_weapon = null
-	
-	if hands_mesh:
-		hands_mesh.visible = true
-	
-	if weapon_hitbox_sync:
-		weapon_hitbox_sync.set_weapon(null)
-	
-	if reset_state:
-		is_attacking = false
-		attack_queued = false
-		can_queue_combo = false
-	
-	print("👊 Weapon unequipped")
-
-# ==============================================================================
-# ⬇️ Attack and Combo Logic
-# ==============================================================================
-
-func try_attack() -> bool:
-	if not current_weapon:
-		return false
-	
-	if is_attacking:
-		# Уже атакуем: проверяем, можем ли поставить в очередь
-		if can_queue_combo and current_weapon.can_continue_combo():
-			if not attack_queued:
-				attack_queued = true
-				print("⏳ Attack queued for combo")
-			return true
+func try_equip_weapon() -> void:
+	if root_playback.get_current_node() == "Unarmed_Idle":
+		root_playback.travel("Equipping")
+		
+		if hitbox_sync:
+			print("DEBUG: Передаю WeaponData в hitbox_sync...")
+			hitbox_sync.set_weapon_data(current_weapon_data)
 		else:
-			return false
-	
-	# Не атакуем: начинаем новую атаку
-	_perform_attack()
-	return true
+			print("DEBUG: ОШИБКА! Не могу передать WeaponData, hitbox_sync == null!")
 
-func _perform_attack() -> void:
-	if not current_weapon:
+func try_unequip_weapon() -> void:
+	# 💡 ИСПРАВЛЕНИЕ: Добавляем проверку, что armed_playback не null
+	if armed_playback and root_playback.get_current_node() == "Armed_Stance" and armed_playback.get_current_node() == "Sword_Idle":
+		root_playback.travel("Unequipping")
+		if hitbox_sync:
+			hitbox_sync.set_weapon_data(null)
+
+# 💡 ЛОГИКА "БУФЕРИЗАЦИИ"
+func try_attack() -> void:
+	# 💡 ИСПРАВЛЕНИЕ: ГЛАВНЫЙ "ПРЕДОХРАНИТЕЛЬ"
+	if armed_playback == null:
+		print("DEBUG: try_attack() -> Игнор (не в боевой стойке)")
 		return
-	
-	# Устанавливаем флаги СРАЗУ
-	is_attacking = true
-	attack_queued = false
-	# can_queue_combo будет установлен в _on_weapon_hit_window
-	
-	var combo_index = current_weapon.get_current_combo_index()
-	print("⚔️ Attack started: Combo ", combo_index + 1)
-	
-	current_weapon.attack()
+
+	var current_state = armed_playback.get_current_node()
+
+	if current_state == "Sword_Idle":
+		# 1. Мы в покое: Начинаем новую цепочку
+		print("DEBUG: try_attack() -> Начинаем 'Light_Attack' (из Idle)")
+		armed_playback.travel("Light_Attack")
+		current_combo_step = 1
+		can_combo = false
+		attack_buffered = false
+		
+	elif can_combo:
+		# 2. Мы в "окне отмены": Продолжаем комбо
+		print("DEBUG: try_attack() -> Продолжаем комбо (Шаг %d)" % current_combo_step)
+		can_combo = false
+		attack_buffered = false
+		
+		if current_combo_step == 1:
+			armed_playback.travel("Medium_Attack")
+			current_combo_step = 2
+		elif current_combo_step == 2:
+			armed_playback.travel("Heavy_Attack")
+			current_combo_step = 3
+		
+	elif current_state.begins_with("Light") or current_state.begins_with("Medium") or current_state.begins_with("Heavy"):
+		# 3. 💡 Мы атакуем, "окно" закрыто:
+		attack_buffered = true
+		print("DEBUG: try_attack() -> Атака 'забуферена' (внесена в очередь)")
 
 # ==============================================================================
-# ⬇️ Signal Handlers
+# ⬇️ Функции, которые вызывает Анимация (Call Method Track)
 # ==============================================================================
 
-func _on_weapon_hit_window(combo_index: int, step_data: ComboStepData) -> void:
-	# 💡 БЕЗОПАСНОСТЬ: Проверяем наличие узла
-	if not weapon_hitbox_sync:
-		return
-	
-	# 1. Активируем хитбокс.
-	weapon_hitbox_sync.activate_hitbox(combo_index, step_data)
-	
-	# 2. ОТКРЫВАЕМ ОКНО ВВОДА КОМБО
-	can_queue_combo = true
-	if current_weapon and current_weapon.can_continue_combo():
-		print("✅ Can queue next combo (Hit Window Open)")
+func _on_combo_window_open() -> void:
+	print("DEBUG: Call Method -> _on_combo_window_open (Шаг: %d)" % current_combo_step)
+	can_combo = true
 
-func _on_weapon_attack_finished() -> void:
-	print("✅ Weapon animation finished")
-	
-	# 1. Сбрасываем возможность ввода комбо, так как анимация завершилась
-	can_queue_combo = false
-	
-	# 2. Проверяем, стоял ли в очереди следующий удар
-	var should_continue = attack_queued and is_instance_valid(current_weapon) and current_weapon.can_continue_combo()
-	attack_queued = false
-	
-	if should_continue:
-		# Продолжаем комбо
-		_perform_attack()
+	if attack_buffered:
+		try_attack()
+
+func _on_combo_window_close() -> void:
+	print("DEBUG: Call Method -> _on_combo_window_close")
+	can_combo = false
+
+# --- Функции для хитбокса ---
+
+func _on_hitbox_activate(damage_mult: float, hit_stop: float, shake: float, knockback: float) -> void:
+	print("==========================================") 
+	print("DEBUG: Call Method -> _on_hitbox_activate (Шаг %d)" % current_combo_step) 
+	if hitbox_sync:
+		print("DEBUG: hitbox_sync НАЙДЕН. Вызываю activate_hitbox...") 
+		hitbox_sync.activate_hitbox(current_combo_step, damage_mult, hit_stop, shake, knockback)
 	else:
-		# Завершаем атаку: сбрасываем состояние
-		is_attacking = false
-		current_weapon.reset_combo() # 💡 УЛУЧШЕНИЕ: Сброс комбо, когда цепочка действительно окончена
-		print("💤 Attack sequence ended")
+		print("DEBUG: ОШИБКА! hitbox_sync == null!") 
+
+func _on_hitbox_deactivate() -> void:
+	print("DEBUG: Call Method -> _on_hitbox_deactivate") 
+	if hitbox_sync:
+		hitbox_sync.deactivate_hitbox()
 
 # ==============================================================================
-# ⬇️ Utility
+# ⬇️ Вспомогательные функции
 # ==============================================================================
 
-func reset() -> void:
-	is_attacking = false
-	attack_queued = false
-	can_queue_combo = false
+func _reset_combo_state() -> void:
+	can_combo = false
+	attack_buffered = false 
+	current_combo_step = 0
+	print("🔄 Combo RESET (Back to Idle)")
 	
-	if current_weapon:
-		current_weapon.reset_combo()
+var camera_tween: Tween
+func _play_camera_animation(animation_name: StringName) -> void:
+	if not camera_shaker:
+		return
 
-func is_weapon_attacking() -> bool:
-	return is_attacking
+	if camera_tween and camera_tween.is_valid():
+		camera_tween.kill()
 
-func _exit_tree() -> void:
-	# 💡 ЧИСТОТА КОДА: Удаляем дочерний узел при удалении менеджера
-	if current_weapon and is_instance_valid(current_weapon):
-		current_weapon.queue_free()
+	camera_tween = get_tree().create_tween()
+	
+	match animation_name:
+		&"light_windup":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.2, -0.5, 0), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.01, 0.01, -0.02), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		
+		&"light_strike":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.2, 0.5, -0.5), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.01, -0.005, 0.015), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		
+		&"medium_windup":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.3, -0.8, 0), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.015, 0.015, -0.03), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		
+		&"medium_strike":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.3, 0.8, -0.8), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.015, -0.008, 0.02), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			
+		&"heavy_windup":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.5, -1.2, 0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.02, 0.02, -0.05), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		
+		&"heavy_strike":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.5, 1.2, -1.2), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.02, -0.01, 0.03), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		
+		&"recover":
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3.ZERO, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3.ZERO, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)

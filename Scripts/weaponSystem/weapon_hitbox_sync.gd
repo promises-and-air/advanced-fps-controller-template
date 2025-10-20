@@ -1,9 +1,8 @@
-# weapon_hitbox_sync.gd
 extends Node3D
 class_name WeaponHitboxSync
 
 # ==============================================================================
-# ⬇️ Свойства с @onready (Оптимизация: более надёжный доступ)
+# ⬇️ Свойства с @onready
 # ==============================================================================
 @onready var hitbox: Area3D = $Hitbox
 @onready var camera: Camera3D = get_viewport().get_camera_3d()
@@ -11,25 +10,26 @@ class_name WeaponHitboxSync
 # ==============================================================================
 # ⬇️ Внутренние переменные
 # ==============================================================================
-var current_weapon: BaseWeapon = null
+var current_weapon_data: WeaponData = null # 💡 Используем WeaponData
 var is_attacking: bool = false
 var hitbox_shape: CollisionShape3D = null
 var hit_enemies: Array[Node] = []
 var current_combo_index: int = -1
-var current_step_data: ComboStepData = null
 
-# Кэшируем сцену
+var current_damage_mult: float = 1.0
+var current_hit_stop: float = 0.0
+var current_shake: float = 1.0
+var current_knockback: float = 1.0
+
 const DAMAGE_NUMBER = preload("res://scenes/damage_number.tscn")
-
 var damage_number_parent: Node = null
 
 # ==============================================================================
 # ⬇️ НАСТРОЙКИ (Константы и Экспорты)
 # ==============================================================================
 @export_group("Combat Settings")
-@export var base_damage: int = 10
+@export var base_damage: int = 10 # 💡 Используется, если WeaponData не задан
 @export var base_knockback_force: float = 5.0
-@export var hitbox_active_duration: float = 0.15 
 
 @export_group("Damage Numbers")
 @export var damage_number_offset: Vector3 = Vector3(0, 1.5, 0)
@@ -46,10 +46,9 @@ var damage_number_parent: Node = null
 
 func _ready() -> void:
 	if hitbox:
-		# CONNECT_DEFERRED для обработки попаданий после физики
 		hitbox.area_entered.connect(_on_hitbox_area_entered, CONNECT_DEFERRED)
 		hitbox.monitoring = false
-		if debug_mode: print("✅ WeaponHitboxSync ready at: ", get_path())
+		print("DEBUG: WeaponHitboxSync УСПЕШНО ЗАГРУЖЕН.") # DEBUG
 	else:
 		push_error("❌ Hitbox Area3D not found!")
 	
@@ -66,7 +65,6 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if not camera:
 		return
-	
 	global_position = camera.global_position
 	global_rotation = camera.global_rotation
 
@@ -74,55 +72,55 @@ func _physics_process(_delta: float) -> void:
 # ⬇️ Public API
 # ==============================================================================
 
-func set_weapon(weapon: BaseWeapon) -> void:
-	current_weapon = weapon
+# 💡 Принимаем WeaponData
+func set_weapon_data(data: WeaponData) -> void:
+	current_weapon_data = data
 	
-	if weapon:
+	if data:
 		_create_hitbox_for_weapon()
-		if debug_mode: print("✅ Weapon set: ", weapon.name)
+		if debug_mode: print("✅ Weapon data set: ", data.weapon_name)
 	else:
 		_clear_hitbox()
 
-func activate_hitbox(combo_index: int, step_data: ComboStepData) -> void:
+func activate_hitbox(combo_index: int, damage_mult: float, hit_stop: float, shake: float, knockback: float) -> void:
 	if is_attacking:
-		if debug_mode: push_warning("Attempted to activate hitbox while already attacking.")
+		push_warning("Attempted to activate hitbox while already attacking.")
 		return
 		
 	is_attacking = true
 	current_combo_index = combo_index
-	current_step_data = step_data
+	
+	current_damage_mult = damage_mult
+	current_hit_stop = hit_stop
+	current_shake = shake
+	current_knockback = knockback
 	
 	if hitbox:
+		print("DEBUG: Хитбокс ВКЛЮЧЕН (monitoring = true). Жду попаданий...") # DEBUG
 		hitbox.monitoring = true
 	
 	hit_enemies.clear()
-	
-	_set_hitbox_active_timer()
-	
-	if debug_mode:
-		print("⚔️ HITBOX ACTIVE (Combo ", combo_index + 1, ")")
 
 func deactivate_hitbox() -> void:
 	if not is_attacking:
 		return
 		
 	is_attacking = false
-	current_step_data = null
 	
 	if hitbox:
+		print("DEBUG: Хитбокс ВЫКЛЮЧЕН (monitoring = false)") # DEBUG
 		hitbox.monitoring = false
-	
-	if debug_mode:
-		print("💤 Hitbox inactive")
+	print("==========================================") # DEBUG
 
 # ==============================================================================
-# ⬇️ Private Methods - Hitbox Management (Skipped for brevity, identical to last correction)
+# ⬇️ Private Methods - Hitbox Management
 # ==============================================================================
 func _create_hitbox_for_weapon() -> void:
 	_clear_hitbox()
 	var attack_range = 1.5
-	if current_weapon and current_weapon.weapon_data:
-		attack_range = current_weapon.weapon_data.attack_range
+	
+	if current_weapon_data:
+		attack_range = current_weapon_data.attack_range
 	
 	hitbox_shape = CollisionShape3D.new()
 	var sphere = SphereShape3D.new()
@@ -131,6 +129,7 @@ func _create_hitbox_for_weapon() -> void:
 	hitbox_shape.position = Vector3(0, 0, -attack_range * 0.5) 
 	
 	hitbox.add_child(hitbox_shape)
+	print("DEBUG: CollisionShape3D СОЗДАН. (Range: %f)" % attack_range) # DEBUG
 	
 	if debug_draw_hitbox:
 		var debug_mesh: MeshInstance3D = hitbox.get_node_or_null("DebugHitbox")
@@ -161,40 +160,18 @@ func _create_debug_mesh() -> void:
 	debug_mesh.name = "DebugHitbox"
 	hitbox.add_child(debug_mesh)
 
-
 # ==============================================================================
-# ⬇️ Private Methods - Timers and Hit Stop
+# ⬇️ Private Methods - Timers and Hit Stop (Без изменений)
 # ==============================================================================
-
-func _set_hitbox_active_timer() -> void:
-	var active_duration = hitbox_active_duration
-	var current_attack_index = current_combo_index
-	
-	await get_tree().create_timer(active_duration).timeout
-	
-	if current_attack_index == current_combo_index and is_attacking:
-		deactivate_hitbox()
 
 func _apply_local_hit_stop(duration: float) -> void:
 	if duration <= 0: return
-		
-	if current_weapon and current_weapon.has_method("pause_animation"):
-		current_weapon.pause_animation()
-	
-	# 💡 ИСПРАВЛЕНО: Таймер игнорирует time_scale (process_always=true, ignore_time_scale=true)
 	await get_tree().create_timer(duration, true, false, true).timeout
-	
-	if not is_instance_valid(self):
-		return
-		
-	if current_weapon and current_weapon.has_method("resume_animation"):
-		current_weapon.resume_animation()
 
 func _apply_knockback_delayed(enemy: Node, multiplier: float, delay: float) -> void:
 	var enemy_ref = weakref(enemy)
 	var camera_ref = weakref(camera)
 	
-	# 💡 ИСПРАВЛЕНО: Таймер игнорирует time_scale (process_always=true, ignore_time_scale=true)
 	await get_tree().create_timer(delay, true, false, true).timeout
 	
 	var enemy_node = enemy_ref.get_ref()
@@ -213,58 +190,55 @@ func _apply_knockback_delayed(enemy: Node, multiplier: float, delay: float) -> v
 # ==============================================================================
 
 func _on_hitbox_area_entered(area: Area3D) -> void:
-	# 💡 ИСПРАВЛЕНО: Проверка на группу "hurtbox"
-	if not is_attacking or not area.is_in_group("hurtbox"):
+	print("DEBUG: Хитбокс что-то задел! -> " + area.name) # DEBUG
+	
+	if not is_attacking:
+		print("DEBUG: Но is_attacking == false. Игнор.") # DEBUG
+		return
+		
+	if not area.is_in_group("hurtbox"):
+		print("DEBUG: Но у " + area.name + " нет группы 'hurtbox'. Игнор.") # DEBUG
 		return
 	
 	var enemy: Node = area.get_parent()
-	
+	if not enemy:
+		print("DEBUG: У " + area.name + " нет родителя. Игнор.") # DEBUG
+		return
+		
 	if enemy in hit_enemies:
+		print("DEBUG: Мы уже попали по " + enemy.name + " этим ударом. Игнор.") # DEBUG
 		return
 	
 	hit_enemies.append(enemy)
+	print("DEBUG: Засчитано попадание по " + enemy.name) # DEBUG
 	
 	var health: Health = enemy.get_node_or_null("Health") as Health
 	if not health:
-		if debug_mode: print("Enemy does not have a 'Health' node or it's not a Health script.")
+		print("DEBUG: ОШИБКА! У " + enemy.name + " нет узла 'Health'. Урон не нанесен.") # DEBUG
 		return
 		
 	# --- Расчёт урона ---
 	var weapon_base_damage = base_damage
-	if current_weapon and current_weapon.weapon_data:
-		weapon_base_damage = current_weapon.weapon_data.damage
 	
-	var damage_multiplier = 1.0
-	var hit_stop_duration = 0.05
-	var camera_shake_strength = 1.0
-	var knockback_multiplier = 1.0
+	if current_weapon_data:
+		weapon_base_damage = current_weapon_data.damage
 	
-	if current_step_data:
-		damage_multiplier = current_step_data.damage_multiplier
-		hit_stop_duration = current_step_data.hit_stop_duration
-		camera_shake_strength = current_step_data.camera_shake_strength
-		knockback_multiplier = current_step_data.knockback_multiplier
-		
-	var final_damage = int(weapon_base_damage * damage_multiplier)
+	var final_damage = int(weapon_base_damage * current_damage_mult)
 	
-	if debug_mode or debug_print_hits:
-		print("═══════════════════════════")
-		print("💥 HIT CONFIRMED!")
-		print("💥 Final damage: ", final_damage)
-		print("═══════════════════════════")
+	print("DEBUG: Наношу " + str(final_damage) + " урона!") # DEBUG
 	
 	# --- ЭФФЕКТЫ ---
-	_apply_local_hit_stop(hit_stop_duration) 
+	_apply_local_hit_stop(current_hit_stop) 
 	
 	if camera and camera.has_method("start_hit_shake"):
-		camera.start_hit_shake(camera_shake_strength) 
+		camera.start_hit_shake(current_shake) 
 	
 	if enemy.has_method("apply_stun"):
-		enemy.apply_stun(hit_stop_duration)
+		enemy.apply_stun(current_hit_stop)
 	
 	health.take_damage(final_damage)
 	
-	_apply_knockback_delayed(enemy, knockback_multiplier, hit_stop_duration)
+	_apply_knockback_delayed(enemy, current_knockback, current_hit_stop)
 	
 	_spawn_damage_number(area.global_position, final_damage)
 
