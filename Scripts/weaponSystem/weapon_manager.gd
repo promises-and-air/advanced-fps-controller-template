@@ -180,29 +180,30 @@ func _play_camera_animation(animation_name: StringName) -> void:
 	
 	match animation_name:
 		&"light_windup":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.2, -0.5, 0), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.01, 0.01, -0.02), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.15, -0.35, 0), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.008, 0.008, -0.015), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		
 		&"light_strike":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.2, 0.5, -0.5), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.01, -0.005, 0.015), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.15, 0.35, -0.35), 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.008, -0.004, 0.012), 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		
 		&"medium_windup":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.3, -0.8, 0), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.015, 0.015, -0.03), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.25, -0.6, 0), 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.012, 0.012, -0.022), 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		
 		&"medium_strike":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.3, 0.8, -0.8), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.015, -0.008, 0.02), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.25, 0.6, -0.6), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.012, -0.006, 0.015), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 			
 		&"heavy_windup":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.5, -1.2, 0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.02, 0.02, -0.05), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.35, -0.9, 0), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(0.015, 0.015, -0.035), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		
 		&"heavy_strike":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.5, 1.2, -1.2), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.02, -0.01, 0.03), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			# Здесь я оставил значения чуть более выраженными, т.к. это "heavy"
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3(0.4, 1.0, -1.0), 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3(-0.015, -0.008, 0.022), 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		
 		&"recover":
-			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3.ZERO, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3.ZERO, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			camera_tween.tween_property(camera_shaker, "rotation_degrees", Vector3.ZERO, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			camera_tween.parallel().tween_property(camera_shaker, "position", Vector3.ZERO, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
