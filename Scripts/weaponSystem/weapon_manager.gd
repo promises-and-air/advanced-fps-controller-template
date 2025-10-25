@@ -76,7 +76,12 @@ func _process(_delta: float) -> void:
 # ==============================================================================
 
 func try_equip_weapon() -> void:
-	if root_playback.get_current_node() == "Unarmed_Idle":
+	var current_root_state = root_playback.get_current_node()
+	
+	# 💡 ИЗМЕНЕНИЕ: Убрали проверку '== "Unarmed_Idle"'.
+	# Теперь мы можем прервать *любое* действие (например, перекат или другую анимацию),
+	# если мы сейчас НЕ в 'Armed_Stance' и НЕ 'Equipping'.
+	if current_root_state != "Armed_Stance" and current_root_state != "Equipping":
 		root_playback.travel("Equipping")
 		
 		if hitbox_sync:
@@ -86,12 +91,18 @@ func try_equip_weapon() -> void:
 			print("DEBUG: ОШИБКА! Не могу передать WeaponData, hitbox_sync == null!")
 
 func try_unequip_weapon() -> void:
-	# 💡 ИСПРАВЛЕНИЕ: Добавляем проверку, что armed_playback не null
-	if armed_playback and root_playback.get_current_node() == "Armed_Stance" and armed_playback.get_current_node() == "Sword_Idle":
+	var current_root_state = root_playback.get_current_node()
+
+	# 💡 ИЗМЕНЕНИЕ:
+	# Мы разрешаем убрать оружие, если мы в 'Armed_Stance' 
+	# ИЛИ если мы В ПРОЦЕССЕ экипировки ('Equipping').
+	# Это позволяет прервать анимацию доставания меча на полпути.
+	if (current_root_state == "Armed_Stance" or current_root_state == "Equipping") and current_root_state != "Unequipping":
 		root_playback.travel("Unequipping")
 		if hitbox_sync:
 			hitbox_sync.set_weapon_data(null)
 
+# 💡 ЛОГИКА "БУФЕРИЗАЦИИ"
 # 💡 ЛОГИКА "БУФЕРИЗАЦИИ"
 func try_attack() -> void:
 	# 💡 ИСПРАВЛЕНИЕ: ГЛАВНЫЙ "ПРЕДОХРАНИТЕЛЬ"
@@ -121,6 +132,13 @@ func try_attack() -> void:
 		elif current_combo_step == 2:
 			armed_playback.travel("Heavy_Attack")
 			current_combo_step = 3
+		
+		# 💡💡💡 ВОТ ИЗМЕНЕНИЕ (ЗАПРОС №2) 💡💡💡
+		# Если мы в окне комбо *после* 3-го шага (Heavy), 
+		# то следующая атака (если она забуферена) начнет цепочку заново.
+		elif current_combo_step == 3:
+			armed_playback.travel("Light_Attack")
+			current_combo_step = 1
 		
 	elif current_state.begins_with("Light") or current_state.begins_with("Medium") or current_state.begins_with("Heavy"):
 		# 3. 💡 Мы атакуем, "окно" закрыто:
