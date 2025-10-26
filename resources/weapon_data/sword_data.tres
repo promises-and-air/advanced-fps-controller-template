@@ -1,8 +1,10 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3 uid="uid://bcx7qnuxpk37v"]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3 uid="uid://bcx7qnuxpk37v"]
 
 [ext_resource type="Script" uid="uid://b3nqec2b0hggh" path="res://resources/weapon_data/weapon_data.gd" id="1_rfy0o"]
+[ext_resource type="PackedScene" uid="uid://bgb6b5we1hs4f" path="res://Scenes/weapons/sword.tscn" id="2_0oa3a"]
 
 [resource]
 script = ExtResource("1_rfy0o")
 weapon_name = "Shadow sword"
+weapon_scene = ExtResource("2_0oa3a")
 metadata/_custom_type_script = "uid://b3nqec2b0hggh"
