@@ -18,7 +18,6 @@ panorama = ExtResource("1_g5b6t")
 sky_material = SubResource("PanoramaSkyMaterial_fj0np")
 
 [sub_resource type="Environment" id="Environment_pyxgo"]
-background_energy_multiplier = 2.81
 sky = SubResource("Sky_8maci")
 tonemap_exposure = 2.18
 glow_enabled = true
@@ -205,9 +204,9 @@ item/0/preview = SubResource("ImageTexture_mm884")
 environment = SubResource("Environment_pyxgo")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="Environment"]
-transform = Transform3D(-0.86602294, -0.433016, 0.2500009, 0, 0.49999806, 0.8660269, -0.50000304, 0.749999, -0.4330104, 0, 22.175, 0)
+transform = Transform3D(-0.8660235, -0.4330161, 0.25000077, 0, 0.4999982, 0.86602646, -0.50000334, 0.7499992, -0.43301022, -63.22304, 46.873276, 0)
 layers = 31
-light_energy = 1.691
+light_energy = 1.395
 shadow_enabled = true
 
 [node name="PlayerCharacter" type="Node3D" parent="."]
