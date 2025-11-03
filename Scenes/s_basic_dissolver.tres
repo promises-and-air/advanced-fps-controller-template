@@ -1,0 +1,50 @@
+[gd_resource type="VisualShader" load_steps=4 format=3 uid="uid://bya61dy0n2544"]
+
+[sub_resource type="VisualShaderNodeTexture2DParameter" id="VisualShaderNodeTexture2DParameter_2stlc"]
+parameter_name = "base_texture"
+
+[sub_resource type="VisualShaderNodeTexture" id="VisualShaderNodeTexture_r2dm2"]
+expanded_output_ports = [0]
+source = 5
+texture_type = 1
+
+[sub_resource type="VisualShaderNodeInput" id="VisualShaderNodeInput_13587"]
+expanded_output_ports = [0]
+input_name = "color"
+
+[resource]
+code = "shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, depth_test_default, cull_disabled, diffuse_lambert, specular_schlick_ggx;
+
+uniform sampler2D base_texture;
+
+
+
+void fragment() {
+// Input:4
+	vec4 n_out4p0 = COLOR;
+	float n_out4p4 = n_out4p0.a;
+
+
+	vec4 n_out3p0;
+// Texture2D:3
+	n_out3p0 = texture(base_texture, UV);
+	float n_out3p1 = n_out3p0.r;
+
+
+// Output:0
+	ALBEDO = vec3(n_out4p0.xyz);
+	ALPHA = n_out3p1;
+	ALPHA_SCISSOR_THRESHOLD = n_out4p4;
+
+
+}
+"
+modes/cull = 2
+nodes/fragment/2/node = SubResource("VisualShaderNodeTexture2DParameter_2stlc")
+nodes/fragment/2/position = Vector2(-380, 540)
+nodes/fragment/3/node = SubResource("VisualShaderNodeTexture_r2dm2")
+nodes/fragment/3/position = Vector2(-60, 440)
+nodes/fragment/4/node = SubResource("VisualShaderNodeInput_13587")
+nodes/fragment/4/position = Vector2(-40, 120)
+nodes/fragment/connections = PackedInt32Array(2, 0, 3, 2, 3, 1, 0, 1, 4, 0, 0, 0, 4, 4, 0, 19)

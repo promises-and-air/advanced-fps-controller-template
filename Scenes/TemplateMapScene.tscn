@@ -18,6 +18,8 @@ panorama = ExtResource("1_g5b6t")
 sky_material = SubResource("PanoramaSkyMaterial_fj0np")
 
 [sub_resource type="Environment" id="Environment_pyxgo"]
+background_mode = 2
+background_energy_multiplier = 0.8
 sky = SubResource("Sky_8maci")
 tonemap_exposure = 2.18
 glow_enabled = true

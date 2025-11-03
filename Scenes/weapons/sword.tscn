@@ -1,11 +1,67 @@
-[gd_scene load_steps=3 format=3 uid="uid://bgb6b5we1hs4f"]
+[gd_scene load_steps=14 format=3 uid="uid://bgb6b5we1hs4f"]
 
 [ext_resource type="PackedScene" uid="uid://dxoppr5gjb5m1" path="res://assets/weapons/sword1/Sword_1.glb" id="1_0rw7n"]
 [ext_resource type="Material" uid="uid://ccgokfo2yesnp" path="res://assets/weapons/sword1/sword1_shader.tres" id="2_chkhu"]
+[ext_resource type="Shader" uid="uid://civw0qq73c6ra" path="res://addons/GPUTrail-main/shaders/trail.gdshader" id="3_5sndr"]
+[ext_resource type="Shader" uid="uid://ypdt4417n87d" path="res://addons/GPUTrail-main/shaders/trail_draw_pass.gdshader" id="4_x1htr"]
+[ext_resource type="Script" uid="uid://cbfrtrefvscyq" path="res://addons/GPUTrail-main/GPUTrail3D.gd" id="5_k8x7y"]
+[ext_resource type="Texture2D" uid="uid://dfrfoc22qnn6" path="res://addons/GPUTrail-main/T_VFX_Trail223.png" id="5_x1htr"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5sndr"]
+shader = ExtResource("3_5sndr")
+
+[sub_resource type="Gradient" id="Gradient_x1htr"]
+colors = PackedColorArray(0.19607843, 0, 0.24313726, 0.32941177, 0.23921569, 0, 0.65882355, 0.22745098)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_k8x7y"]
+gradient = SubResource("Gradient_x1htr")
+use_hdr = true
+
+[sub_resource type="Curve" id="Curve_heyqp"]
+bake_resolution = 16
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_7q3fk"]
+curve = SubResource("Curve_heyqp")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4414q"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("4_x1htr")
+shader_parameter/tex = ExtResource("5_x1htr")
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/color_ramp = SubResource("GradientTexture1D_k8x7y")
+shader_parameter/curve = SubResource("CurveTexture_7q3fk")
+shader_parameter/emmission_transform = Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+shader_parameter/flags = 10
+
+[sub_resource type="QuadMesh" id="QuadMesh_fcls7"]
+material = SubResource("ShaderMaterial_4414q")
 
 [node name="PLA" instance=ExtResource("1_0rw7n")]
 
 [node name="sword" parent="." index="0"]
-transform = Transform3D(0.6542852, -0.59251493, -0.46993285, 0.36963028, 0.79267466, -0.4848096, 0.6597608, 0.14350234, 0.73764676, 0, 0, 0)
+transform = Transform3D(0.65428513, -0.592515, -0.4699329, 0.36963028, 0.79267466, -0.48480958, 0.6597608, 0.14350227, 0.73764676, 0, 0, 0)
 layers = 2
 surface_material_override/0 = ExtResource("2_chkhu")
+
+[node name="GPUTrail3D" type="GPUParticles3D" parent="." index="1"]
+transform = Transform3D(9.750298, -0.30283853, -2.1270445e-09, 0.30255055, 9.741026, 0.42533702, -0.013204348, -0.42513198, 9.745723, -0.72029495, 18.236631, 0.24297547)
+layers = 2
+amount = 48
+lifetime = 48.0
+explosiveness = 1.0
+fixed_fps = 60
+process_material = SubResource("ShaderMaterial_5sndr")
+draw_pass_1 = SubResource("QuadMesh_fcls7")
+script = ExtResource("5_k8x7y")
+length = 48
+length_seconds = 0.8
+texture = ExtResource("5_x1htr")
+color_ramp = SubResource("GradientTexture1D_k8x7y")
+curve = SubResource("CurveTexture_7q3fk")
+use_red_as_alpha = true
+clip_overlaps = false
+_defaults_have_been_set = true
+metadata/_custom_type_script = "uid://cbfrtrefvscyq"
