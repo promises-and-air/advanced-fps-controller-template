@@ -14,6 +14,7 @@ var current_weapon_data: WeaponData = null # 💡 Используем WeaponDat
 var is_attacking: bool = false
 var hitbox_shape: CollisionShape3D = null
 var hit_enemies: Array[Node] = []
+var player_node: PlayerMovement = null
 var current_combo_index: int = -1
 
 var current_damage_mult: float = 1.0
@@ -45,6 +46,10 @@ var damage_number_parent: Node = null
 # ==============================================================================
 
 func _ready() -> void:
+	player_node = get_tree().get_first_node_in_group("player") as PlayerMovement
+
+	if not player_node:
+		push_error("WeaponHitboxSync: PlayerMovement not found!")
 	if hitbox:
 		hitbox.area_entered.connect(_on_hitbox_area_entered, CONNECT_DEFERRED)
 		hitbox.monitoring = false
@@ -88,6 +93,8 @@ func activate_hitbox(combo_index: int, damage_mult: float, hit_stop: float, shak
 		return
 		
 	is_attacking = true
+	if is_instance_valid(player_node):
+		player_node.is_melee_attacking = true
 	current_combo_index = combo_index
 	
 	current_damage_mult = damage_mult
@@ -106,7 +113,8 @@ func deactivate_hitbox() -> void:
 		return
 		
 	is_attacking = false
-	
+	if is_instance_valid(player_node):
+		player_node.is_melee_attacking = false
 	if hitbox:
 		print("DEBUG: Хитбокс ВЫКЛЮЧЕН (monitoring = false)") # DEBUG
 		hitbox.monitoring = false
@@ -208,10 +216,18 @@ func _on_hitbox_area_entered(area: Area3D) -> void:
 	if enemy in hit_enemies:
 		print("DEBUG: Мы уже попали по " + enemy.name + " этим ударом. Игнор.") # DEBUG
 		return
-	
+		
+	if not is_instance_valid(player_node):
+		push_error("Player node is invalid, cannot lunge.")
+		return
+		
 	hit_enemies.append(enemy)
 	print("DEBUG: Засчитано попадание по " + enemy.name) # DEBUG
-	
+	var lunge_dir = (enemy.global_position - player_node.global_position).normalized()
+	# Силу можно вынести в @export
+	var lunge_force: float = 2.0 
+
+	player_node.apply_melee_lunge(lunge_dir, lunge_force)
 	var health: Health = enemy.get_node_or_null("Health") as Health
 	if not health:
 		print("DEBUG: ОШИБКА! У " + enemy.name + " нет узла 'Health'. Урон не нанесен.") # DEBUG

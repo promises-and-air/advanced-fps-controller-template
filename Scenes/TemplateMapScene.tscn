@@ -287,7 +287,7 @@ size = Vector3(34.8449, 8, 0)
 [node name="Blocks" type="Node3D" parent="Map"]
 
 [node name="CSGBox3D" type="CSGBox3D" parent="Map/Blocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128.598, -0.137161, 23.0408)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128.66524, -0.13716291, 23.0658)
 layers = 4
 use_collision = true
 collision_layer = 4

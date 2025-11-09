@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3 uid="uid://7obrjs560rjd"]
+
+[ext_resource type="Script" uid="uid://8ti04ou4bsgh" path="res://Scripts/weapon_pickup.gd" id="1_tqm4g"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_tqm4g"]
+radius = 0.4350586
+height = 2.5517578
+
+[node name="WeaponPickup" type="Area3D" groups=["Pickup"]]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("1_tqm4g")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2758789, 0)
+shape = SubResource("CapsuleShape3D_tqm4g")
+
+[node name="DisplayMesh" type="Node3D" parent="."]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0.9, -0.15)

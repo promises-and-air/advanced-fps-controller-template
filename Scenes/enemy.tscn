@@ -28,7 +28,7 @@ shape = SubResource("CapsuleShape3D_287tu")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("1_hghv2")
-max_health = 200.0
+max_health = 2000.0
 
 [node name="Hurtbox" type="Area3D" parent="." groups=["hurtbox"]]
 collision_layer = 32
