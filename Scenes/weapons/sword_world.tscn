@@ -45,6 +45,7 @@ blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_hq3hy")
 
 [node name="PLA" type="Node3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.541)
 
 [node name="sword" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.68985456, -0.5584697, -0.46066493, 0.36074078, 0.81687474, -0.45009091, 0.6276674, 0.14431664, 0.7649877, 0, 0, 0)

@@ -48,7 +48,7 @@ shadow_mesh = SubResource("ArrayMesh_ta4n8")
 [node name="PLA" type="Node3D"]
 
 [node name="MagicSword" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.37800828, 0.6030315, 0.70246875, -0.50362, 0.7706191, -0.39052975, -0.7768377, -0.20615406, 0.5949991, 0, 0, 0)
+transform = Transform3D(0.37800828, 0.6030315, 0.70246875, -0.50362, 0.7706191, -0.39052975, -0.7768377, -0.20615406, 0.5949991, 0, -1.735, -2.167)
 mesh = SubResource("ArrayMesh_c3j6o")
 skeleton = NodePath("")
 surface_material_override/0 = ExtResource("3_ox0rn")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://bgb6b5we1hs4f"]
+[gd_scene load_steps=20 format=3 uid="uid://bgb6b5we1hs4f"]
 
 [ext_resource type="PackedScene" uid="uid://dxoppr5gjb5m1" path="res://assets/weapons/sword1/Sword_1.glb" id="1_0rw7n"]
 [ext_resource type="Shader" uid="uid://273hhcemces" path="res://assets/aura_shader.tres" id="2_8eqvy"]
@@ -10,7 +10,7 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_x1htr"]
 render_priority = 2
 shader = ExtResource("2_8eqvy")
-shader_parameter/AuraColor = Color(0.33221334, 0.024691075, 0.5039554, 1)
+shader_parameter/AuraColor = Color(0.45407516, 0.3716947, 0.93464977, 1)
 shader_parameter/AuraIntensity = 0.87
 shader_parameter/Speed = Vector2(0.1, 0.3)
 shader_parameter/AuraTexture = ExtResource("3_5sndr")
@@ -75,6 +75,13 @@ curve_x = SubResource("Curve_38fak")
 curve_y = SubResource("Curve_b2hhv")
 curve_z = SubResource("Curve_mjmkd")
 
+[sub_resource type="Curve" id="Curve_x1htr"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.29316574, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_k8x7y"]
+curve = SubResource("Curve_x1htr")
+
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mwjxy"]
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 1)
@@ -86,12 +93,13 @@ direction = Vector3(0, 1, 0)
 initial_velocity_min = 4.54
 initial_velocity_max = 7.14
 orbit_velocity_min = 1.0000001
-orbit_velocity_max = 1.0000001
+orbit_velocity_max = 1.3300002
 orbit_velocity_curve = SubResource("CurveXYZTexture_kb08l")
 gravity = Vector3(0, 0, 0)
-scale_min = 0.29999998
-scale_max = 0.55
-color = Color(0.6978853, 0, 1.179842, 1)
+scale_min = 0.59999996
+scale_max = 0.7
+scale_curve = SubResource("CurveTexture_k8x7y")
+color = Color(1.0445153, 1.0674319, 2.4194987, 1)
 
 [sub_resource type="RibbonTrailMesh" id="RibbonTrailMesh_tnrji"]
 
@@ -105,6 +113,7 @@ surface_material_override/0 = ExtResource("2_chkhu")
 
 [node name="Fire" type="GPUParticles3D" parent="." index="1"]
 transform = Transform3D(-4.3619142e-08, -0.06493289, 0.99788964, -2.8383067e-09, 0.99788964, 0.06493289, -1, 0, -4.371139e-08, 0, 19.603308, 0)
+visible = false
 layers = 2
 material_override = SubResource("StandardMaterial3D_heyqp")
 amount = 10
@@ -118,9 +127,10 @@ transform = Transform3D(2.6180174, -0.10190116, 0, 0.10190116, 2.6180174, 0, 0, 
 layers = 2
 material_override = SubResource("StandardMaterial3D_fcls7")
 amount = 10
+lifetime = 1.56
 fixed_fps = 60
 local_coords = true
 trail_enabled = true
-trail_lifetime = 0.5
+trail_lifetime = 0.6
 process_material = SubResource("ParticleProcessMaterial_mwjxy")
 draw_pass_1 = SubResource("RibbonTrailMesh_tnrji")
